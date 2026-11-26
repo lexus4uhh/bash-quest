@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "nav_001",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "typed",
+      "difficulty": -0.6,
+      "world": "nav_basic",
+      "prompt": "Ты оказался в незнакомом терминале. Выясни, в какой папке ты сейчас находишься.",
+      "hints": [
+        "Есть команда, которая просто печатает текущий путь.",
+        "Она называется pwd (print working directory).",
+        "Введи: pwd"
+      ],
+      "check": { "last_stdout_contains": "/home/student" },
+      "explanation": "pwd показывает полный путь до папки, в которой ты находишься."
+    },
+    {
+      "id": "nav_002",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "typed",
+      "difficulty": -0.4,
+      "world": "nav_basic",
+      "prompt": "Перейди в папку docs.",
+      "hints": [
+        "Сменить папку — команда из двух букв.",
+        "Она называется cd (change directory).",
+        "Введи: cd docs"
+      ],
+      "check": { "cwd": "docs" },
+      "explanation": "cd <имя> переходит в подпапку с этим именем."
+    },
+    {
+      "id": "nav_003",
+      "version": 1,
+      "primary_atom": "NAV.A",
+      "type": "typed",
+      "difficulty": -0.1,
+      "world": "nav_basic",
+      "patch": { "cwd": "docs" },
+      "prompt": "Ты сейчас внутри docs. Вернись в домашнюю папку student.",
+      "hints": [
+        "«..» означает папку на уровень выше.",
+        "Можно написать cd .. , а можно просто cd.",
+        "Введи: cd .."
+      ],
+      "check": { "cwd": "" },
+      "explanation": "cd .. поднимается на уровень выше; cd без аргументов возвращает в домашнюю папку."
+    },
+    {
+      "id": "nav_004",
+      "version": 1,
+      "primary_atom": "PATH.A",
+      "type": "typed",
+      "difficulty": 0.1,
+      "world": "nav_basic",
+      "patch": { "cwd": "docs" },
+      "prompt": "Ты внутри docs. Перейди в папку pics, которая лежит рядом с docs (в домашней папке).",
+      "hints": [
+        "Сначала надо подняться на уровень выше, потом зайти в pics.",
+        "Это можно сделать одним путём: ../pics",
+        "Введи: cd ../pics"
+      ],
+      "check": { "cwd": "pics" },
+      "explanation": "../pics — относительный путь: «на уровень выше, затем в pics»."
+    },
+    {
+      "id": "nav_005",
+      "version": 1,
+      "primary_atom": "PATH.A",
+      "type": "typed",
+      "difficulty": 0.25,
+      "world": "nav_basic",
+      "prompt": "Перейди в папку pics, но запиши путь целиком — от самого корня (абсолютный путь).",
+      "hints": [
+        "Абсолютный путь начинается со слэша /.",
+        "Домашняя папка student находится в /home/student.",
+        "Введи: cd /home/student/pics"
+      ],
+      "check": { "cwd": "pics" },
+      "explanation": "Абсолютный путь начинается с / и работает из любого места; относительный — считается от текущей папки."
+    },
+    {
+      "id": "nav_006",
+      "version": 1,
+      "primary_atom": "PATH.A",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "nav_basic",
+      "prompt": "Перейди в docs, используя в записи пути символ ~ (домашняя папка).",
+      "hints": [
+        "~ означает «домашняя папка».",
+        "Путь можно собрать как ~/имя_папки.",
+        "Введи: cd ~/docs"
+      ],
+      "check": { "cwd": "docs" },
+      "explanation": "~ — короткая запись домашней папки, работает из любого места."
+    },
+    {
+      "id": "fs_001",
+      "version": 1,
+      "primary_atom": "FS.U",
+      "type": "mcq",
+      "difficulty": 0.0,
+      "world": "nav_basic",
+      "patch": { "cwd": "docs" },
+      "prompt": "Ты находишься в папке docs и выполнил команду cd ... Где ты окажешься?",
+      "options": [
+        "/home",
+        "/home/student",
+        "/home/student/docs/pics",
+        "корень /"
+      ],
+      "check": { "answer_index": 1 },
+      "hints": [
+        "Одна точка — текущая папка, две точки — родительская.",
+        "cd .. поднимает на один уровень вверх.",
+        "docs лежит прямо в student, значит после подъёма ты в student."
+      ],
+      "explanation": "cd .. поднимает на один уровень, поэтому из docs ты попадаешь в /home/student."
+    },
+    {
+      "id": "file_001",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": -0.2,
+      "world": "nav_basic",
+      "prompt": "Создай папку work, а внутри неё — папку drafts. Сделай это одной командой.",
+      "hints": [
+        "Папки создаёт команда mkdir.",
+        "Флаг -p создаёт всю цепочку папок сразу.",
+        "Введи: mkdir -p work/drafts"
+      ],
+      "check": { "exists": ["work/drafts"] },
+      "explanation": "mkdir -p work/drafts создаёт work и вложенную drafts, даже если work ещё нет."
+    },
+    {
+      "id": "file_002",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": 0.1,
+      "world": "nav_basic",
+      "prompt": "Скопируй файл readme.txt в папку docs под новым именем readme_copy.txt.",
+      "hints": [
+        "Копирует команда cp: сначала откуда, потом куда.",
+        "Путь назначения: docs/readme_copy.txt",
+        "Введи: cp readme.txt docs/readme_copy.txt"
+      ],
+      "check": {
+        "exists": ["docs/readme_copy.txt"],
+        "contains": { "docs/readme_copy.txt": "Добро пожаловать" }
+      },
+      "explanation": "cp <откуда> <куда> копирует файл; если указать другое имя, получится копия с новым именем."
+    },
+    {
+      "id": "file_003",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": 0.25,
+      "world": "files_basic",
+      "prompt": "Переименуй файл draft.txt в final.txt.",
+      "hints": [
+        "Переименование и перемещение делаются одной командой.",
+        "Это команда mv: откуда и куда.",
+        "Введи: mv draft.txt final.txt"
+      ],
+      "check": {
+        "exists": ["final.txt"],
+        "not_exists": ["draft.txt"]
+      },
+      "explanation": "mv <откуда> <куда> перемещает или переименовывает файл."
+    },
+    {
+      "id": "file_004",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "files_basic",
+      "prompt": "Удали файл report.txt.",
+      "hints": [
+        "Удаляет команда rm.",
+        "Ей нужно передать имя файла.",
+        "Введи: rm report.txt"
+      ],
+      "check": {
+        "not_exists": ["report.txt"],
+        "exists": ["readme.txt", "draft.txt"]
+      },
+      "explanation": "rm <файл> удаляет файл. Для папок нужен флаг -r."
+    },
+    {
+      "id": "view_001",
+      "version": 1,
+      "primary_atom": "VIEW.U",
+      "type": "typed",
+      "difficulty": 0.0,
+      "world": "nav_basic",
+      "prompt": "Выведи на экран только первую строку файла docs/notes.md.",
+      "hints": [
+        "Есть команда, которая печатает начало файла.",
+        "Это head, а флаг -n 1 задаёт число строк.",
+        "Введи: head -n 1 docs/notes.md"
+      ],
+      "check": {
+        "last_stdout_contains": "# Заметки",
+        "last_stdout_not_contains": "позвонить"
+      },
+      "explanation": "head -n 1 выводит только первую строку файла."
+    },
+    {
+      "id": "view_002",
+      "version": 1,
+      "primary_atom": "VIEW.U",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "nav_basic",
+      "prompt": "Посчитай, сколько строк в файле docs/notes.md.",
+      "hints": [
+        "Строки считает команда wc.",
+        "Флаг -l считает именно строки.",
+        "Введи: wc -l docs/notes.md"
+      ],
+      "check": { "last_stdout_contains": "3" },
+      "explanation": "wc -l <файл> печатает количество строк. В notes.md три строки."
+    },
+    {
+      "id": "search_001",
+      "version": 1,
+      "primary_atom": "SEARCH.D",
+      "type": "mcq",
+      "difficulty": 0.35,
+      "world": "search_basic",
+      "prompt": "Ты выполнил в домашней папке команду grep -r \"ошибка\" . и не получил ничего. Хотя в school/logs/monday.log точно есть строка «ОШИБКА: диск переполнен». В чём причина?",
+      "options": [
+        "grep ищет только в текущей папке, без -r он не заходит внутрь",
+        "grep по умолчанию различает регистр: «ошибка» и «ОШИБКА» — разные строки",
+        "Файл monday.log пустой",
+        "Нужно запускать grep только от имени администратора"
+      ],
+      "check": { "answer_index": 1 },
+      "hints": [
+        "Сравни, как написано в команде и как в файле.",
+        "В команде строчные буквы, в файле — заглавные.",
+        "Регистр букв по умолчанию важен."
+      ],
+      "explanation": "grep различает регистр. Чтобы найти «ОШИБКА» по запросу «ошибка», нужен флаг -i."
+    },
+    {
+      "id": "search_002",
+      "version": 1,
+      "primary_atom": "SEARCH.D",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "search_basic",
+      "prompt": "Найди, в каком файле встречается слово ОШИБКА (заглавными). Выведи строки с ним.",
+      "hints": [
+        "Ищи по всем вложенным папкам: нужен -r.",
+        "Слово пиши ровно так, как в файле: ОШИБКА.",
+        "Введи: grep -r \"ОШИБКА\" ."
+      ],
+      "check": { "last_stdout_contains": "monday.log" },
+      "explanation": "grep -r \"ОШИБКА\" . ищет по всем файлам начиная с текущей папки и показывает имя файла со строкой."
+    }
+  ]
+}
