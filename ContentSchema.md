@@ -1,0 +1,89 @@
+## Content schema (v1)
+
+### `atoms.json`
+
+```json
+{
+  "version": 1,
+  "atoms": {
+    "FS.U": {
+      "title": "Ориентироваться в дереве папок",
+      "domain": "FS",
+      "op": "U",
+      "description": "Понимать, где находится текущая папка и как устроено дерево директорий."
+    }
+  }
+}
+```
+
+domain: {FS, PATH, NAV, FILE, VIEW, SEARCH}
+
+op: {R, K, A, U, C, D}.
+
+### `worlds.json`
+
+```json
+{
+  "version": 1,
+  "worlds": {
+    "nav_basic": {
+      "cwd": "",
+      "tree": {
+        "readme.txt": "Добро пожаловать в песочницу!\nЗдесь можно пробовать команды безопасно.\n",
+        "docs": {
+          "notes.md": "# Заметки\nкупить хлеб\nпозвонить маме\n",
+          "plan.txt": "понедельник: математика\n"
+        },
+        "pics": {},
+        "tmp": {}
+      },
+      "setup": []
+    }
+  }
+}
+```
+
+- A string value is a file with that content.
+- An object value is a directory.
+- `cwd` is relative to the home directory; `""` means the home directory itself.
+- `setup` is an optional list of shell commands run after the tree is created.
+
+### `tasks.json`
+
+```json
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "nav_001",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "typed",
+      "difficulty": -0.6,
+      "world": "nav_basic",
+      "prompt": "Ты оказался в незнакомом терминале. Выясни, в какой папке ты сейчас находишься.",
+      "hints": [
+        "Есть команда, которая просто печатает текущий путь.",
+        "Она называется pwd (print working directory).",
+        "Введи: pwd"
+      ],
+      "check": { "last_stdout_contains": "/home/student" },
+      "explanation": "pwd показывает полный путь до папки, в которой ты находишься."
+    }
+  ]
+}
+```
+
+`world` may be a name, an inline world object, or a name plus a `patch`.
+`primary_atom` is the only atom updated by a response; secondary tagging is
+planned for later.
+
+Supported `check` fields:
+
+| Field | Meaning |
+|---|---|
+| `cwd` | required working directory (relative to home) |
+| `exists` / `not_exists` | paths that must / must not exist |
+| `contains` / `absent` | substrings required in / forbidden from files |
+| `last_stdout_contains` / `last_stdout_not_contains` | text in the last command's output |
+| `answer_index` | correct option index for multiple-choice tasks |
