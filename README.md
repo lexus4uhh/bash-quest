@@ -8,6 +8,7 @@ is picked by the weakest skill with success probability near 50%.
 
 ```
 pip install -r requirements.txt
+docker build -t bashquest-sandbox:1 .
 streamlit run app.py
 ```
 
@@ -26,7 +27,7 @@ smoke.py            runs the whole content bank end to end
 engine/
   config.py         paths and constants
   content.py        atoms, worlds, tasks, world patch, materialize
-  sandbox.py        real bash in a temp home, cwd survives between commands
+  sandbox.py        docker container per session, cwd survives between commands
   checker.py        state-based check
   validate.py       content schema checks
   mastery.py        beta posterior per atom
@@ -38,13 +39,23 @@ tests/              pytest
 
 ## Sandbox
 
-`engine/sandbox.py` runs each command in `bash -s` with `HOME` pointing at a temporary
-directory, so `~` works and nothing outside is touched. The current directory is kept in
-Python between calls, because `cd` does not survive a new process. The student's
-`/home/student` path is rewritten to the real directory on input and back on output.
+`engine/sandbox.py` runs every session in its own Docker container built from
+`Dockerfile`:
 
-On Windows the sandbox uses `C:\Program Files\Git\bin\bash.exe`; override with `BASH_BIN`.
-Docker isolation is the next step and does not change this interface.
+```
+docker build -t bashquest-sandbox:1 .
+```
+
+- one container per session, `--network none`, 128 MB, 0.5 CPU, 64 pids, user `student`;
+- the world is packed into a tar stream on the host and unpacked inside the container,
+  so file modes and symlinks survive (a Windows bind mount would drop them);
+- before every task the home directory is wiped and the world is unpacked again, so tasks
+  never leak into each other;
+- each command runs as `docker exec`, the working directory is kept in Python because
+  `cd` does not survive a new shell;
+- if the image is missing, `python smoke.py` fails with a clear docker error.
+
+The image has to exist before the app starts. Docker Desktop must be running.
 
 ## Content
 

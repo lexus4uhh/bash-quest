@@ -14,21 +14,21 @@ def check(sandbox: Sandbox, task: dict, stdout: str = "", answer: int | None = N
         return False, "Ты не в той папке."
 
     for rel in spec.get("exists", []):
-        if not sandbox.path(rel).exists():
+        if not sandbox.exists(rel):
             return False, f"Нет файла или папки: {rel}"
 
     for rel in spec.get("not_exists", []):
-        if sandbox.path(rel).exists():
+        if sandbox.exists(rel):
             return False, f"Лишнее: {rel} всё ещё существует."
 
     for rel, text in (spec.get("contains") or {}).items():
-        path = sandbox.path(rel)
-        if not path.is_file() or text not in path.read_text(encoding="utf-8", errors="replace"):
+        content = sandbox.read(rel)
+        if content is None or text not in content:
             return False, f"В файле {rel} нет нужного текста."
 
     for rel, text in (spec.get("absent") or {}).items():
-        path = sandbox.path(rel)
-        if path.is_file() and text in path.read_text(encoding="utf-8", errors="replace"):
+        content = sandbox.read(rel)
+        if content is not None and text in content:
             return False, f"В файле {rel} остался лишний текст."
 
     required = spec.get("last_stdout_contains")

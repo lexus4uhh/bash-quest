@@ -12,7 +12,7 @@ from engine.validate import validate
 ATOMS, WORLDS, TASKS = load_content()
 
 
-@pytest.fixture()
+@pytest.fixture(scope="module")
 def sandbox():
     with Sandbox() as box:
         yield box
@@ -41,13 +41,17 @@ def test_sandbox_keeps_cwd_between_commands(sandbox):
     sandbox.prepare(WORLDS["nav_basic"]["tree"], "")
     sandbox.run("cd docs")
     assert sandbox.cwd == "docs"
-    result = sandbox.run("pwd")
-    assert result["stdout"].endswith("/home/student/docs")
+    assert sandbox.run("pwd")["stdout"] == "/home/student/docs"
 
 
-def test_sandbox_rewrites_home_path(sandbox):
+def test_sandbox_has_no_network(sandbox):
     sandbox.prepare({}, "")
-    assert sandbox.run("pwd")["stdout"] == "/home/student"
+    assert sandbox.run("getent hosts example.com")["exit_code"] != 0
+
+
+def test_sandbox_applies_file_mode(sandbox):
+    sandbox.prepare({"key": {"$file": "k", "mode": "600"}}, "")
+    assert sandbox.run("stat -c %a key")["stdout"] == "600"
 
 
 def test_checker_reports_wrong_cwd(sandbox):
