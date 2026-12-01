@@ -1,2 +1,2 @@
-streamlit>=1.36
 pytest>=8.0
+prompt_toolkit>=3.0
