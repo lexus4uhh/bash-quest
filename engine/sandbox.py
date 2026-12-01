@@ -14,7 +14,7 @@ EXIT_MARK = "<<<EXIT>>>"
 
 
 def _to_posix(path: Path) -> str:
-    # wsl sees windows drives as /mnt/<letter>/...
+    # wsl exposes windows drives as /mnt/<letter>/...
     p = path.resolve().as_posix()
     if os.name == "nt":
         return f"/mnt/{p[0].lower()}{p[2:]}"
@@ -48,7 +48,7 @@ class Sandbox:
         self.cwd = cwd
 
     def run(self, command: str) -> dict:
-        # let students use /home/student paths regardless of the real sandbox location
+        # students type /home/student, the real directory lives elsewhere
         command = command.replace(VIRTUAL_HOME, self.posix_root)
         script = "\n".join(
             [
@@ -59,23 +59,14 @@ class Sandbox:
                 f"printf '\\n%s%s\\n%s%s\\n' '{CWD_MARK}' \"$PWD\" '{EXIT_MARK}' \"$__code\"",
             ]
         )
-        try:
-            proc = subprocess.run(
-                ["bash", "-s"],
-                input=script.encode("utf-8"),
-                capture_output=True,
-                timeout=EXEC_TIMEOUT,
-                cwd=str(self.root),
-            )
-            out_text = proc.stdout.decode("utf-8", "replace")
-            err_text = proc.stderr.decode("utf-8", "replace")
-        except subprocess.TimeoutExpired:
-            return {"stdout": "", "stderr": f"timeout: {EXEC_TIMEOUT}s", "exit_code": 124}
+        out_text, err_text, code = self._exec(script)
+        if out_text is None:
+            return {"stdout": "", "stderr": err_text, "exit_code": 1}
 
         out, _, tail = out_text.rpartition(CWD_MARK)
         rest = tail.split(EXIT_MARK)
         if len(rest) != 2:
-            return {"stdout": out_text, "stderr": err_text, "exit_code": proc.returncode}
+            return {"stdout": out_text, "stderr": err_text, "exit_code": code}
 
         self.cwd = rest[0].strip().removeprefix(self.posix_root).lstrip("/")
         return {
@@ -83,6 +74,25 @@ class Sandbox:
             "stderr": self._localize(err_text),
             "exit_code": int(rest[1].strip()),
         }
+
+    def _exec(self, script: str) -> tuple[str | None, str, int]:
+        # the wsl launcher occasionally dies on a fresh temp dir, so retry
+        for attempt in range(3):
+            try:
+                proc = subprocess.run(
+                    ["bash", "-s"],
+                    input=script.encode("utf-8"),
+                    capture_output=True,
+                    timeout=EXEC_TIMEOUT,
+                    cwd=str(self.root),
+                )
+            except subprocess.TimeoutExpired:
+                return None, f"timeout: {EXEC_TIMEOUT}s", 124
+            out_text = proc.stdout.decode("utf-8", "replace")
+            err_text = proc.stderr.decode("utf-8", "replace")
+            if CWD_MARK in out_text or attempt == 2:
+                return out_text, err_text, proc.returncode
+        return None, "", 1
 
     def path(self, rel: str) -> Path:
         return (self.root / rel).resolve()
