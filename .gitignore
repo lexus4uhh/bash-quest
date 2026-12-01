@@ -1,4 +1,12 @@
 __pycache__/
-.venv
+*.pyc
+.pytest_cache/
+.venv/
 venv/
+.streamlit/secrets.toml
+
 data/
+docs/.obsidian/
+docs/chat-raw.txt
+docs/*.docx
+docs/official-tasks/
