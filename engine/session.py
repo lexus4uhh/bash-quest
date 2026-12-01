@@ -66,7 +66,7 @@ class Session:
 
     def prompt(self) -> str:
         return (
-            f"{self.paint('green', self.paint('bold', 'student@bash'))}"
+            f"{self.paint('green', 'student@bash')}"
             f":{self.paint('cyan', self.path())}$ "
         )
 
