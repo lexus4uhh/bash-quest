@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+TASK_TYPES = {"typed", "mcq"}
+CHECK_KEYS = {
+    "cwd",
+    "exists",
+    "not_exists",
+    "contains",
+    "absent",
+    "last_stdout_contains",
+    "last_stdout_not_contains",
+    "answer_index",
+}
+
+
+def validate(atoms: dict, worlds: dict, tasks: list) -> list[str]:
+    errors: list[str] = []
+    seen: set[str] = set()
+
+    for task in tasks:
+        tid = task.get("id")
+        if not tid:
+            errors.append("task without id")
+            continue
+        if tid in seen:
+            errors.append(f"{tid}: duplicate id")
+        seen.add(tid)
+
+        if task.get("primary_atom") not in atoms:
+            errors.append(f"{tid}: unknown atom {task.get('primary_atom')}")
+        if task.get("type") not in TASK_TYPES:
+            errors.append(f"{tid}: unknown type {task.get('type')}")
+        if isinstance(task.get("world"), str) and task["world"] not in worlds:
+            errors.append(f"{tid}: unknown world {task['world']}")
+
+        spec = task.get("check") or {}
+        if not spec:
+            errors.append(f"{tid}: empty check")
+        unknown = set(spec) - CHECK_KEYS
+        if unknown:
+            errors.append(f"{tid}: unknown check keys {sorted(unknown)}")
+
+        if not task.get("hints"):
+            errors.append(f"{tid}: no hints")
+        if not task.get("prompt"):
+            errors.append(f"{tid}: no prompt")
+
+        options = task.get("options") or []
+        if task.get("type") == "mcq":
+            index = spec.get("answer_index")
+            if not isinstance(index, int) or not 0 <= index < len(options):
+                errors.append(f"{tid}: bad answer_index")
+        elif "answer_index" in spec:
+            errors.append(f"{tid}: answer_index on non-mcq task")
+
+    for name, atom in atoms.items():
+        if atom.get("domain") + "." + atom.get("op") != name:
+            errors.append(f"atom {name}: name does not match domain and op")
+
+    return errors
