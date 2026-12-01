@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 TASK_TYPES = {"typed", "mcq"}
+TEXT_FIELDS = ("goal", "context", "given")
+LIST_FIELDS = ("accepts", "constraints", "trains")
 CHECK_KEYS = {
     "cwd",
     "exists",
@@ -44,6 +46,12 @@ def validate(atoms: dict, worlds: dict, tasks: list) -> list[str]:
             errors.append(f"{tid}: no hints")
         if not task.get("prompt"):
             errors.append(f"{tid}: no prompt")
+        for field in TEXT_FIELDS:
+            if field in task and not isinstance(task[field], str):
+                errors.append(f"{tid}: {field} must be a string")
+        for field in LIST_FIELDS:
+            if field in task and not isinstance(task[field], list):
+                errors.append(f"{tid}: {field} must be a list")
 
         options = task.get("options") or []
         if task.get("type") == "mcq":

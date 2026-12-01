@@ -96,3 +96,10 @@ def test_selector_prefers_weak_skill():
         {"id": "b", "primary_atom": "FILE.K", "difficulty": 0.0},
     ]
     assert next_task(tasks, mastery, set())["id"] == "b"
+
+
+def test_validate_rejects_bad_detail_field():
+    task = dict(TASKS[0], accepts="просто строка")
+    errors = validate(ATOMS, WORLDS, [task])
+    assert any("accepts must be a list" in error for error in errors)
+    assert validate(ATOMS, WORLDS, TASKS) == []
