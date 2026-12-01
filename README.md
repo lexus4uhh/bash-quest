@@ -38,10 +38,13 @@ tests/              pytest
 
 ## Sandbox
 
-`engine/sandbox.py` runs `bash -s` in a temporary directory with `HOME` pointing there,
-so `~` works and nothing outside is touched. The student's `/home/student` path is
-rewritten to the real directory on input and back on output. Docker isolation is the
-next step; the interface does not change.
+`engine/sandbox.py` runs each command in `bash -s` with `HOME` pointing at a temporary
+directory, so `~` works and nothing outside is touched. The current directory is kept in
+Python between calls, because `cd` does not survive a new process. The student's
+`/home/student` path is rewritten to the real directory on input and back on output.
+
+On Windows the sandbox uses `C:\Program Files\Git\bin\bash.exe`; override with `BASH_BIN`.
+Docker isolation is the next step and does not change this interface.
 
 ## Content
 

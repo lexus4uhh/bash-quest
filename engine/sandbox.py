@@ -12,17 +12,21 @@ from engine.content import materialize
 CWD_MARK = "<<<CWD>>>"
 EXIT_MARK = "<<<EXIT>>>"
 
+# git bash is reliable on windows, plain bash is fine everywhere else
+BASH = os.environ.get("BASH_BIN") or (
+    r"C:\Program Files\Git\bin\bash.exe" if os.name == "nt" else "/bin/bash"
+)
+
 
 def _to_posix(path: Path) -> str:
-    # wsl exposes windows drives as /mnt/<letter>/...
     p = path.resolve().as_posix()
     if os.name == "nt":
-        return f"/mnt/{p[0].lower()}{p[2:]}"
+        return f"/{p[0].lower()}{p[2:]}"
     return p
 
 
 class Sandbox:
-    """Real bash process in an isolated temp home directory."""
+    """Runs each command in bash with cwd kept in python between calls."""
 
     def __init__(self) -> None:
         self.root = Path(tempfile.mkdtemp(prefix="bashquest-"))
@@ -59,14 +63,17 @@ class Sandbox:
                 f"printf '\\n%s%s\\n%s%s\\n' '{CWD_MARK}' \"$PWD\" '{EXIT_MARK}' \"$__code\"",
             ]
         )
-        out_text, err_text, code = self._exec(script)
-        if out_text is None:
-            return {"stdout": "", "stderr": err_text, "exit_code": 1}
+        try:
+            proc = self._exec(script)
+        except TimeoutError as exc:
+            return {"stdout": "", "stderr": str(exc), "exit_code": 124}
+        out_text = proc.stdout.decode("utf-8", "replace")
+        err_text = proc.stderr.decode("utf-8", "replace")
 
         out, _, tail = out_text.rpartition(CWD_MARK)
         rest = tail.split(EXIT_MARK)
         if len(rest) != 2:
-            return {"stdout": out_text, "stderr": err_text, "exit_code": code}
+            return {"stdout": self._localize(out_text), "stderr": err_text, "exit_code": proc.returncode}
 
         self.cwd = rest[0].strip().removeprefix(self.posix_root).lstrip("/")
         return {
@@ -75,24 +82,17 @@ class Sandbox:
             "exit_code": int(rest[1].strip()),
         }
 
-    def _exec(self, script: str) -> tuple[str | None, str, int]:
-        # the wsl launcher occasionally dies on a fresh temp dir, so retry
-        for attempt in range(3):
-            try:
-                proc = subprocess.run(
-                    ["bash", "-s"],
-                    input=script.encode("utf-8"),
-                    capture_output=True,
-                    timeout=EXEC_TIMEOUT,
-                    cwd=str(self.root),
-                )
-            except subprocess.TimeoutExpired:
-                return None, f"timeout: {EXEC_TIMEOUT}s", 124
-            out_text = proc.stdout.decode("utf-8", "replace")
-            err_text = proc.stderr.decode("utf-8", "replace")
-            if CWD_MARK in out_text or attempt == 2:
-                return out_text, err_text, proc.returncode
-        return None, "", 1
+    def _exec(self, script: str) -> subprocess.CompletedProcess:
+        try:
+            return subprocess.run(
+                [BASH, "--norc", "--noprofile", "-s"],
+                input=script.encode("utf-8"),
+                capture_output=True,
+                timeout=EXEC_TIMEOUT,
+                cwd=str(self.root),
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError(f"timeout: {EXEC_TIMEOUT}s") from exc
 
     def path(self, rel: str) -> Path:
         return (self.root / rel).resolve()
