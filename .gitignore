@@ -6,6 +6,8 @@ venv/
 .streamlit/secrets.toml
 
 data/
+_st.log
+*.log
 docs/.obsidian/
 docs/chat-raw.txt
 docs/*.docx
