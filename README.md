@@ -1,75 +1,50 @@
-# Bash Course - Adaptive Bash Course for 8th Graders
+# Bash-Quest
 
-An adaptive learning course that teaches the Unix command line (bash) to
-13–14-year-old students by running real commands in an isolated sandbox.
+Adaptive bash trainer for 8th graders. A student runs real commands in an isolated
+directory, the answer is judged by the resulting file-system state, and the next task
+is picked by the weakest skill with success probability near 50%.
 
-The course is not a fixed sequence of lessons. Each student is evaluated on a
-set of fine-grained skills, and the next task is selected to match their current
-level - hard enough to be useful, easy enough not to frustrate.
+## Run
 
-## Why
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
 
-School students meet the terminal with wildly different preparation levels.
-A single "difficulty level" per student is too coarse: one student can navigate
-directories confidently and still fail at pipes. This project models knowledge
-per skill instead of per student.
+## Check
 
-## Core ideas
+```
+python -m pytest -q     # engine tests
+python smoke.py         # every task solved by its own hint, plus a negative check
+```
 
-**Skill atom**:
+## Layout
 
-The smallest separately measurable skill, e.g. NAV.K = "type `cd`/`pwd` from memory". Mastery is tracked per atom, not per course.
+```
+app.py              streamlit screen: task, run, check, hints, progress
+smoke.py            runs the whole content bank end to end
+engine/
+  config.py         paths and constants
+  content.py        atoms, worlds, tasks, world patch, materialize
+  sandbox.py        real bash in a temp home, cwd survives between commands
+  checker.py        state-based check
+  validate.py       content schema checks
+  mastery.py        beta posterior per atom
+  selector.py       next task by deficit and information
+  log.py            anonymous attempt log
+content/            atoms.json, worlds.json, tasks.json
+tests/              pytest
+```
 
+## Sandbox
 
-**Domain x Operation**:
+`engine/sandbox.py` runs `bash -s` in a temporary directory with `HOME` pointing there,
+so `~` works and nothing outside is touched. The student's `/home/student` path is
+rewritten to the real directory on input and back on output. Docker isolation is the
+next step; the interface does not change.
 
-An atom is the intersection of a content domain (NAV, FILE, SEARCH, …) and a cognitive operation ('K'now, 'A'pply, 'U'nderstand, 'D'ebug). This keeps the skill map systematic and prevents both gaps and duplication.
+## Content
 
-**World**:
-
-A named initial file-system state. Tasks reference a world instead of describing a tree each time, so a whole module shares one coherent scenario.
-
-**State-based checking**:
-
-The answer is judged by the resulting file-system state, not by the exact command typed. `cp a b` and `cat a > b` are both accepted if the state is right.
-
-**Adaptive selection**:
-
-The next task maximises `deficit * p(1−p)` - the skill with the largest gap, at a difficulty where success probability is near 50%.
-
-## Content schema
-
-See [Content schema](ContentSchema.md)
-
-## Sandbox (plans)
-
-Commands run inside a Docker container per student session:
-
-- `--network none` - no network access from the sandbox
-- memory, CPU and process limits
-- execution timeout per command
-- only the session directory is mounted, as `/home/student`
-
-State is created from a world definition before each task and can be reset to
-that snapshot at any time.
-
-## Roadmap (plans)
-
-1. **Content bank** - skills, worlds, tasks.
-2. **Sandbox** - Docker image and Python wrapper (`fs_sandbox.py`).
-3. **Checking** - state-based checker and content validator.
-4. **Adaptation** - Beta(alpha, beta) mastery model and task selector.
-5. **Interface** - Streamlit screens, hints, progress view.
-6. **Logging** - response log in CSV for analysis.
-7. **Pilot** - 5–10 students, calibration of task difficulty.
-
-## Stack (plans)
-
-- **Python 3.11+**
-- **Streamlit** - UI, no separate frontend
-- **Docker** - command execution sandbox
-- **pytest** - tests for the engine
-
-## License
-
-See [LICENSE](LICENSE).
+Schema is described in [ContentSchema.md](ContentSchema.md). `content/` is meant to grow:
+new atoms, worlds and tasks need no code changes, only `python smoke.py` and
+`python -m pytest -q` to confirm the bank is still consistent.
