@@ -75,6 +75,19 @@ op: {R, K, A, U, C, D}.
 ```
 
 `world` may be a name, an inline world object, or a name plus a `patch`.
+
+Optional fields printed in the task header of the terminal:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `context` | string | short situation, why the task matters |
+| `goal` | string | what to achieve, in one phrase |
+| `given` | string | what is already there |
+| `accepts` | list of strings | how the answer is accepted, one line each |
+| `constraints` | list of strings | restrictions and allowed shortcuts |
+| `trains` | list of strings | what exactly the task drills, for the content author |
+| `time_estimate` | int | expected minutes |
+
 `primary_atom` is the only atom updated by a response; secondary tagging is
 planned for later.
 
