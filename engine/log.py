@@ -8,6 +8,7 @@ from engine.config import RESPONSES_CSV
 
 FIELDS = [
     "ts",
+    "nickname",
     "session",
     "task_id",
     "atom",
