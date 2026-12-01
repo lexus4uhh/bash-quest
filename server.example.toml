@@ -1,0 +1,4 @@
+port = 8765
+teacher_password = "смени-меня"
+max_students = 25
+idle_minutes = 15

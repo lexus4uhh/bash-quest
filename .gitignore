@@ -12,3 +12,4 @@ docs/.obsidian/
 docs/chat-raw.txt
 docs/*.docx
 docs/official-tasks/
+server.toml
