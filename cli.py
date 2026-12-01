@@ -1,31 +1,12 @@
 from __future__ import annotations
 
-import sys
-
 from engine.ansi import Palette, supports_color
+from engine.console import ask, make_reader
 from engine.session import Session
-
-try:
-    from prompt_toolkit import PromptSession
-except ImportError:
-    PromptSession = None
-
-READER = (
-    PromptSession(enable_history_search=True)
-    if PromptSession and sys.stdin.isatty()
-    else None
-)
-
-
-def ask(prompt: str) -> str:
-    try:
-        return READER.prompt(prompt) if READER else input(prompt)
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return "/quit"
 
 
 def main() -> int:
+    reader = make_reader()
     s = Session()
     s.colour = Palette(supports_color())
 
@@ -42,13 +23,13 @@ def main() -> int:
     try:
         print(s.next_task())
         while s.task is not None:
-            text = s.submit(ask(s.prompt()).strip())
+            text = s.submit(ask(reader, s.prompt()).strip())
             if text == "__quit__":
                 break
             if text:
                 print(text)
             if s.passed:
-                input(s.paint("grey", "Enter — следующее задание"))
+                ask(reader, s.paint("grey", "Enter — следующее задание"))
                 print(s.next_task())
     except KeyboardInterrupt:
         print()
