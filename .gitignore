@@ -13,3 +13,4 @@ docs/chat-raw.txt
 docs/*.docx
 docs/official-tasks/
 server.toml
+.goosehints
