@@ -41,6 +41,7 @@ class Session:
         self.stdout = ""
         self.answer: int | None = None
         self.hints = 0
+        self.answer_shown = False
         self.attempts = 0
         self.started = time.time()
         self.idle_since: float | None = None
@@ -77,10 +78,18 @@ class Session:
 
     # ---------- task flow ----------
 
+    def paid_hints(self) -> int:
+        """hints that cost mastery: a help pointer is always free."""
+        if self.answer_shown:
+            return 3
+        free = 1 if self.task and self.task.get("help_hint") else 0
+        return max(0, self.hints - free)
+
     def next_task(self) -> str:
         self.task = next_task(TASKS, self.mastery, self.seen)
         self.answer = None
         self.hints = 0
+        self.answer_shown = False
         self.attempts = 0
         self.stdout = ""
         self.passed = False
@@ -185,6 +194,8 @@ class Session:
             return self.paint("grey", "подсказки кончились")
         text = self.task["hints"][self.hints]
         self.hints += 1
+        if text.startswith("Введи:") or self.hints >= len(self.task["hints"]):
+            self.answer_shown = True
         return f"{self.paint('grey', f'{self.hints}/{limit}')} {text}"
 
     def verdict(self) -> str:
@@ -197,7 +208,7 @@ class Session:
 
         # only the first attempt counts towards mastery
         if self.attempts == 1:
-            self.mastery.update(task["primary_atom"], ok, self.hints)
+            self.mastery.update(task["primary_atom"], ok, self.paid_hints())
             write_row(
                 nickname=self.nick,
                 session=self.id,
@@ -205,7 +216,7 @@ class Session:
                 atom=task["primary_atom"],
                 difficulty=task.get("difficulty", 0),
                 correct=ok,
-                hints_used=self.hints,
+                hints_used=self.paid_hints(),
                 attempts=self.attempts,
                 seconds=round(time.time() - self.started),
                 check_message=message,

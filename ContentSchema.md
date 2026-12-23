@@ -62,9 +62,10 @@ op: {R, K, A, U, C, D}.
       "difficulty": -0.6,
       "world": "nav_basic",
       "prompt": "Ты оказался в незнакомом терминале. Выясни, в какой папке ты сейчас находишься.",
+      "help_hint": true,
       "hints": [
-        "Есть команда, которая просто печатает текущий путь.",
-        "Она называется pwd (print working directory).",
+        "Не помнишь, где ты? Посмотри справку: help pwd (или pwd --help).",
+        "Команда называется pwd (print working directory).",
         "Введи: pwd"
       ],
       "check": { "last_stdout_contains": "/home/student" },
@@ -75,6 +76,11 @@ op: {R, K, A, U, C, D}.
 ```
 
 `world` may be a name, an inline world object, or a name plus a `patch`.
+
+`help_hint: true` marks a task whose first hint is only a pointer to
+`--help` / `help <cmd>`: it is shown like any hint but does not count against
+mastery. The last hint of a typed task is the answer (`Введи: ...`); showing it
+zeroes the mastery weight, as before.
 
 Optional fields printed in the task header of the terminal:
 

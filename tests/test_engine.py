@@ -103,3 +103,34 @@ def test_validate_rejects_bad_detail_field():
     errors = validate(ATOMS, WORLDS, [task])
     assert any("accepts must be a list" in error for error in errors)
     assert validate(ATOMS, WORLDS, TASKS) == []
+
+
+def test_validate_requires_help_pointer_in_first_hint():
+    task = dict(TASKS[0], help_hint=True, hints=["просто совет", "вторая", "Введи: x"])
+    errors = validate(ATOMS, WORLDS, [task])
+    assert any("help pointer" in error for error in errors)
+
+
+def test_validate_rejects_non_bool_help_hint():
+    task = dict(TASKS[0], help_hint="да")
+    errors = validate(ATOMS, WORLDS, [task])
+    assert any("help_hint must be" in error for error in errors)
+
+
+def test_help_pointer_is_free_and_answer_hint_cancels_mastery():
+    from engine.session import Session
+
+    session = Session.__new__(Session)
+    session.task = {"help_hint": True, "hints": ["look --help", "second", "Введи: x"]}
+    session.hints = 0
+    session.answer_shown = False
+
+    session.hints = 1
+    assert session.paid_hints() == 0
+
+    session.hints = 2
+    assert session.paid_hints() == 1
+
+    session.hints = 3
+    session.answer_shown = True
+    assert session.paid_hints() == 3

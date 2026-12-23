@@ -44,6 +44,13 @@ def validate(atoms: dict, worlds: dict, tasks: list) -> list[str]:
 
         if not task.get("hints"):
             errors.append(f"{tid}: no hints")
+        if "help_hint" in task:
+            if not isinstance(task["help_hint"], bool):
+                errors.append(f"{tid}: help_hint must be true or false")
+            elif task["help_hint"]:
+                first = (task.get("hints") or [""])[0]
+                if "--help" not in first and "help " not in first:
+                    errors.append(f"{tid}: help_hint needs a help pointer in the first hint")
         if not task.get("prompt"):
             errors.append(f"{tid}: no prompt")
         for field in TEXT_FIELDS:
