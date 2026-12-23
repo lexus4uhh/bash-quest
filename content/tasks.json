@@ -10,8 +10,8 @@
       "world": "nav_basic",
       "prompt": "Ты оказался в незнакомом терминале. Выясни, в какой папке ты сейчас находишься.",
       "hints": [
-        "Есть команда, которая просто печатает текущий путь.",
-        "Она называется pwd (print working directory).",
+        "Не помнишь, где ты? Посмотри справку: help pwd (или pwd --help).",
+        "Команда называется pwd (print working directory).",
         "Введи: pwd"
       ],
       "check": {
@@ -19,7 +19,7 @@
       },
       "explanation": "pwd показывает полный путь до папки, в которой ты находишься.",
       "goal": "Узнать полный путь папки, в которой ты сейчас находишься.",
-      "context": "Ты попал в чужой терминал и не знаешь, где находишься. Прежде чем что-то делать, надо осмотреться.",
+      "context": "Ты очнулся в чужом терминале. Ни записки, ни карты, ни даже кто ты — только мигающий курсор. Первым делом надо понять, куда тебя занесло.",
       "given": "Пустая домашняя папка с несколькими файлами и папками.",
       "accepts": [
         "На экране выведен путь /home/student."
@@ -31,7 +31,8 @@
         "pwd",
         "абсолютный путь"
       ],
-      "time_estimate": 1
+      "time_estimate": 1,
+      "help_hint": true
     },
     {
       "id": "nav_002",
@@ -42,7 +43,7 @@
       "world": "nav_basic",
       "prompt": "Перейди в папку docs.",
       "hints": [
-        "Сменить папку — команда из двух букв.",
+        "Переход в папку — встроенная команда. Посмотри: help cd.",
         "Она называется cd (change directory).",
         "Введи: cd docs"
       ],
@@ -51,7 +52,7 @@
       },
       "explanation": "cd <имя> переходит в подпапку с этим именем.",
       "goal": "Оказаться внутри папки docs.",
-      "context": "Ты в домашней папке и хочешь посмотреть, что лежит в документах.",
+      "context": "Учитель сказал: «Открой docs и прочитай задание». Ты открыл терминал. Это не то же самое, но почти.",
       "given": "В домашней папке есть docs, pics и tmp.",
       "accepts": [
         "Текущая папка — docs."
@@ -62,7 +63,8 @@
       "trains": [
         "cd по имени папки"
       ],
-      "time_estimate": 1
+      "time_estimate": 1,
+      "help_hint": true
     },
     {
       "id": "nav_003",
@@ -85,7 +87,7 @@
       },
       "explanation": "cd .. поднимается на уровень выше; cd без аргументов возвращает в домашнюю папку.",
       "goal": "Вернуться из docs в домашнюю папку.",
-      "context": "Ты зашёл в docs, посмотрел файлы и теперь хочешь подняться обратно.",
+      "context": "Команда уже выполнена, и терминал молчит. Так бывает: либо всё работает, либо очень не работает. Предскажи результат, не трогая клавиатуру.",
       "given": "Текущая папка — docs внутри домашней.",
       "accepts": [
         "Текущая папка — домашняя (/home/student)."
@@ -246,7 +248,7 @@
       "world": "nav_basic",
       "prompt": "Создай папку work, а внутри неё — папку drafts. Сделай это одной командой.",
       "hints": [
-        "Папки создаёт команда mkdir.",
+        "Папки создаёт команда mkdir. Что она умеет: mkdir --help.",
         "Флаг -p создаёт всю цепочку папок сразу.",
         "Введи: mkdir -p work/drafts"
       ],
@@ -257,7 +259,7 @@
       },
       "explanation": "mkdir -p work/drafts создаёт work и вложенную drafts, даже если work ещё нет.",
       "goal": "Создать папку work, а внутри неё папку drafts.",
-      "context": "Ты готовишь рабочую папку под проект. Внутри будет ещё одна папка для черновиков.",
+      "context": "Ты готовишь рабочую папку под проект. Внутри будет ещё одна папка для черновиков — потому что черновиков всегда больше, чем файлов.",
       "given": "Домашняя папка, папки work пока нет.",
       "accepts": [
         "Существует work/drafts."
@@ -269,7 +271,8 @@
         "mkdir",
         "флаг -p"
       ],
-      "time_estimate": 2
+      "time_estimate": 2,
+      "help_hint": true
     },
     {
       "id": "file_002",
@@ -280,8 +283,8 @@
       "world": "nav_basic",
       "prompt": "Скопируй файл readme.txt в папку docs под новым именем readme_copy.txt.",
       "hints": [
-        "Копирует команда cp: сначала откуда, потом куда.",
-        "Путь назначения: docs/readme_copy.txt",
+        "Копирует команда cp. Что она умеет: cp --help.",
+        "Сначала откуда, потом куда: docs/readme_copy.txt.",
         "Введи: cp readme.txt docs/readme_copy.txt"
       ],
       "check": {
@@ -294,7 +297,7 @@
       },
       "explanation": "cp <откуда> <куда> копирует файл; если указать другое имя, получится копия с новым именем.",
       "goal": "Получить копию readme.txt внутри docs под именем readme_copy.txt.",
-      "context": "Оригинал трогать нельзя, нужна копия в другой папке.",
+      "context": "Оригинал трогать нельзя — он единственный. Нужна копия в docs, с честным именем readme_copy.txt. Спонсор этого задания — страх потерять оригинал.",
       "given": "readme.txt в домашней папке, docs рядом.",
       "accepts": [
         "Существует docs/readme_copy.txt с тем же текстом."
@@ -306,7 +309,8 @@
         "cp",
         "путь назначения"
       ],
-      "time_estimate": 2
+      "time_estimate": 2,
+      "help_hint": true
     },
     {
       "id": "file_003",
@@ -317,8 +321,8 @@
       "world": "files_basic",
       "prompt": "Переименуй файл draft.txt в final.txt.",
       "hints": [
-        "Переименование и перемещение делаются одной командой.",
-        "Это команда mv: откуда и куда.",
+        "Переименование делает команда mv. Что она умеет: mv --help.",
+        "Это mv: откуда и куда.",
         "Введи: mv draft.txt final.txt"
       ],
       "check": {
@@ -331,7 +335,7 @@
       },
       "explanation": "mv <откуда> <куда> перемещает или переименовывает файл.",
       "goal": "Переименовать draft.txt в final.txt.",
-      "context": "Черновик готов, пора назвать его итоговым файлом.",
+      "context": "Черновик готов, и пришло время назвать его итоговым файлом. В папке соседей уже есть final_final_v2 — не повторяй их ошибок.",
       "given": "В домашней папке лежит draft.txt.",
       "accepts": [
         "Есть final.txt, draft.txt больше нет."
@@ -343,7 +347,8 @@
         "mv",
         "переименование"
       ],
-      "time_estimate": 2
+      "time_estimate": 2,
+      "help_hint": true
     },
     {
       "id": "file_004",
@@ -354,7 +359,7 @@
       "world": "files_basic",
       "prompt": "Удали файл report.txt.",
       "hints": [
-        "Удаляет команда rm.",
+        "Удаляет команда rm. Что она умеет: rm --help.",
         "Ей нужно передать имя файла.",
         "Введи: rm report.txt"
       ],
@@ -369,7 +374,7 @@
       },
       "explanation": "rm <файл> удаляет файл. Для папок нужен флаг -r.",
       "goal": "Удалить report.txt.",
-      "context": "Отчёт устарел и мешает. Удалять надо аккуратно, чтобы не задеть соседние файлы.",
+      "context": "Отчёт устарел и мешает. Удалять надо аккуратно, чтобы не задеть соседние файлы: rm без разбора — это как пылесос без фильтра.",
       "given": "В домашней папке readme.txt, report.txt, draft.txt.",
       "accepts": [
         "report.txt нет, readme.txt и draft.txt на месте."
@@ -381,7 +386,8 @@
         "rm",
         "осторожность с путями"
       ],
-      "time_estimate": 1
+      "time_estimate": 1,
+      "help_hint": true
     },
     {
       "id": "view_001",
@@ -392,7 +398,7 @@
       "world": "nav_basic",
       "prompt": "Выведи на экран только первую строку файла docs/notes.md.",
       "hints": [
-        "Есть команда, которая печатает начало файла.",
+        "Начало файла печатает команда head. Что она умеет: head --help.",
         "Это head, а флаг -n 1 задаёт число строк.",
         "Введи: head -n 1 docs/notes.md"
       ],
@@ -402,7 +408,7 @@
       },
       "explanation": "head -n 1 выводит только первую строку файла.",
       "goal": "Вывести только первую строку файла docs/notes.md.",
-      "context": "Файл длинный, а тебе нужен только заголовок.",
+      "context": "Файл длинный, а тебе нужен только заголовок. Как с новостями: читаешь первое предложение, остальное — паника и вода.",
       "given": "docs/notes.md — три строки.",
       "accepts": [
         "В выводе есть # Заметки и нет строк про хлеб или звонок маме."
@@ -414,7 +420,8 @@
         "head",
         "флаг -n"
       ],
-      "time_estimate": 2
+      "time_estimate": 2,
+      "help_hint": true
     },
     {
       "id": "view_002",
@@ -425,7 +432,7 @@
       "world": "nav_basic",
       "prompt": "Посчитай, сколько строк в файле docs/notes.md.",
       "hints": [
-        "Строки считает команда wc.",
+        "Строки считает команда wc. Что она умеет: wc --help.",
         "Флаг -l считает именно строки.",
         "Введи: wc -l docs/notes.md"
       ],
@@ -434,7 +441,7 @@
       },
       "explanation": "wc -l <файл> печатает количество строк. В notes.md три строки.",
       "goal": "Посчитать число строк в docs/notes.md.",
-      "context": "Нужно узнать объём файла, не читая его.",
+      "context": "Нужно узнать объём файла, не читая его. Учитель информатики уже устал спрашивать «а сколько там строк?». Помоги ему.",
       "given": "docs/notes.md — три строки.",
       "accepts": [
         "В выводе есть число 3."
@@ -446,7 +453,8 @@
         "wc",
         "флаг -l"
       ],
-      "time_estimate": 2
+      "time_estimate": 2,
+      "help_hint": true
     },
     {
       "id": "search_001",
@@ -472,7 +480,7 @@
       ],
       "explanation": "grep различает регистр. Чтобы найти «ОШИБКА» по запросу «ошибка», нужен флаг -i.",
       "goal": "Понять, почему grep не нашёл строку, которая точно есть в файле.",
-      "context": "Команда выполнена, результат пустой, хотя текст в файле есть. Классическая ситуация при поиске по логам.",
+      "context": "Команда выполнена, результат пустой, хотя текст в файле точно есть. Классика поиска по логам: сервер упал, а лог говорит: «я не виноват».",
       "given": "В school/logs/monday.log есть строка «ОШИБКА: диск переполнен».",
       "accepts": [
         "Выбрано верное объяснение из списка."
@@ -502,7 +510,7 @@
       },
       "explanation": "grep -r \"ОШИБКА\" . ищет по всем файлам начиная с текущей папки и показывает имя файла со строкой.",
       "goal": "Найти, в каком файле встречается слово ОШИБКА, и вывести эту строку.",
-      "context": "Ты разбираешь логи после сбоя. Нужно быстро найти все записи об ошибке.",
+      "context": "Ты разбираешь логи после сбоя. Учитель информатики утверждает, что ничего не делал. Нужно быстро найти все записи об ошибке.",
       "given": "В school/logs два файла, ошибка только в одном.",
       "accepts": [
         "В выводе есть имя monday.log и строка с ОШИБКА."
@@ -515,6 +523,757 @@
         "флаг -r"
       ],
       "time_estimate": 3
+    },
+    {
+      "id": "fs_002",
+      "version": 1,
+      "primary_atom": "FS.U",
+      "type": "typed",
+      "difficulty": -0.5,
+      "world": "nav_basic",
+      "prompt": "Выведи список того, что лежит в текущей папке (только имена файлов и папок, без подробностей).",
+      "help_hint": true,
+      "hints": [
+        "Список файлов показывает команда ls. Что она умеет: ls --help.",
+        "Без флагов ls печатает имена в текущей папке.",
+        "Введи: ls"
+      ],
+      "check": {
+        "last_stdout_contains": "docs",
+        "last_stdout_not_contains": "notes.md"
+      },
+      "explanation": "ls печатает содержимое текущей папки: имена файлов и подпапок, без их содержимого.",
+      "goal": "Увидеть, что лежит в домашней папке.",
+      "context": "Ты в чужом терминале. Обычно первым делом открывают холодильник, а в терминале — ls. Посмотрим, что тут есть.",
+      "given": "Домашняя папка: docs, pics, tmp и readme.txt.",
+      "accepts": [
+        "В выводе есть docs, pics, tmp."
+      ],
+      "constraints": [
+        "Не заходить в папки."
+      ],
+      "trains": [
+        "ls"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "fs_003",
+      "version": 1,
+      "primary_atom": "FS.U",
+      "type": "typed",
+      "difficulty": -0.2,
+      "world": "nav_basic",
+      "prompt": "Выведи список файлов внутри папки docs, не переходя в неё.",
+      "help_hint": true,
+      "hints": [
+        "ls умеет смотреть чужую папку. Что она умеет: ls --help.",
+        "Передай папку аргументом: ls docs.",
+        "Введи: ls docs"
+      ],
+      "check": {
+        "last_stdout_contains": "notes.md",
+        "last_stdout_not_contains": "readme.txt"
+      },
+      "explanation": "ls <папка> показывает содержимое указанной папки, не меняя текущую.",
+      "goal": "Посмотреть содержимое docs, оставаясь в домашней папке.",
+      "context": "В docs есть что-то важное, но заходить внутрь страшно: вдруг там пауки. Подгляди снаружи.",
+      "given": "docs лежит в домашней папке.",
+      "accepts": [
+        "В выводе есть notes.md и plan.txt."
+      ],
+      "constraints": [
+        "Текущая папка должна остаться домашней."
+      ],
+      "trains": [
+        "ls с аргументом-папкой"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "fs_004",
+      "version": 1,
+      "primary_atom": "FS.U",
+      "type": "mcq",
+      "difficulty": 0.15,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "school/logs"
+      },
+      "prompt": "Ты в папке school/logs. Куда ты попадёшь после команды cd ../.. ?",
+      "options": [
+        "/home/student/school",
+        "/home/student",
+        "/home/student/school/logs",
+        "корень /"
+      ],
+      "check": {
+        "answer_index": 1
+      },
+      "hints": [
+        "Каждое .. поднимает на один уровень.",
+        "Два .. — на два уровня вверх.",
+        "school/logs -> school -> home."
+      ],
+      "explanation": "cd ../.. поднимается на два уровня: из school/logs в school, затем в домашнюю папку.",
+      "goal": "Понять, куда приведёт цепочка из двух ..",
+      "context": "Ты залез в school/logs и понял, что забыл, где твоя домашка. Пора выбираться. Причём сразу на два уровня.",
+      "given": "Текущая папка — /home/student/school/logs.",
+      "accepts": [
+        "Выбран правильный вариант."
+      ],
+      "constraints": [],
+      "trains": [
+        "..",
+        "подъём на два уровня"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "fs_005",
+      "version": 1,
+      "primary_atom": "FS.U",
+      "type": "typed",
+      "difficulty": 0.4,
+      "world": "nav_basic",
+      "prompt": "В docs спрятан файл с именем, начинающимся с точки. Найди его и выведи список docs так, чтобы он был виден.",
+      "help_hint": true,
+      "hints": [
+        "Скрытые файлы показываются флагом. Что умеет ls: ls --help.",
+        "Флаг -a показывает все файлы, включая скрытые.",
+        "Введи: ls -a docs"
+      ],
+      "check": {
+        "last_stdout_contains": ".secret_note.txt"
+      },
+      "explanation": "Файлы, начинающиеся с точки, ls без флагов не показывает. Флаг -a печатает их тоже.",
+      "goal": "Увидеть скрытый файл в docs.",
+      "context": "В docs лежит что-то, чего нет в обычном списке. Тайна, покрытая мраком и точкой в начале имени.",
+      "given": "В docs есть скрытый файл .secret_note.txt.",
+      "accepts": [
+        "В выводе есть .secret_note.txt."
+      ],
+      "constraints": [
+        "Смотреть именно docs."
+      ],
+      "trains": [
+        "ls -a",
+        "скрытые файлы"
+      ],
+      "time_estimate": 3
+    },
+    {
+      "id": "path_001",
+      "version": 1,
+      "primary_atom": "PATH.A",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "tmp"
+      },
+      "prompt": "Ты в папке tmp. Перейди в docs, записав путь от самой домашней папки через абсолютный путь.",
+      "help_hint": true,
+      "hints": [
+        "Абсолютный путь начинается со слэша /. Про cd: help cd.",
+        "Домашняя папка студента — /home/student. Дальше docs.",
+        "Введи: cd /home/student/docs"
+      ],
+      "check": {
+        "cwd": "docs"
+      },
+      "explanation": "Абсолютный путь /home/student/docs работает из любой текущей папки.",
+      "goal": "Попасть в docs через полный путь из tmp.",
+      "context": "Ты в tmp, вокруг пыль и пустота, а надо в docs. Абсолютный путь — как навигатор: знает дорогу откуда угодно.",
+      "given": "Текущая папка — tmp, docs лежит в /home/student/docs.",
+      "accepts": [
+        "Текущая папка — docs."
+      ],
+      "constraints": [
+        "Путь должен начинаться со слэша."
+      ],
+      "trains": [
+        "абсолютный путь",
+        "/home/student"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "path_002",
+      "version": 1,
+      "primary_atom": "PATH.A",
+      "type": "typed",
+      "difficulty": 0.3,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "pics"
+      },
+      "prompt": "Ты в pics. Перейди в docs с помощью относительного пути через домашнюю папку: используй .. и имя docs.",
+      "help_hint": true,
+      "hints": [
+        "Относительный путь считается от текущей папки. Про cd: help cd.",
+        "Сначала наверх из pics: ../docs.",
+        "Введи: cd ../docs"
+      ],
+      "check": {
+        "cwd": "docs"
+      },
+      "explanation": "../docs — относительный путь: подняться из pics в домашнюю и зайти в docs.",
+      "goal": "Перейти из pics в docs через ..",
+      "context": "pics оказалась пустой, как обещание «сделаю сегодня». Возвращаемся в docs — через ../docs.",
+      "given": "Текущая папка — pics, docs лежит на уровень выше.",
+      "accepts": [
+        "Текущая папка — docs."
+      ],
+      "constraints": [
+        "Не использовать абсолютный путь от /."
+      ],
+      "trains": [
+        "..",
+        "относительный путь"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "nav_007",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "mcq",
+      "difficulty": -0.3,
+      "world": "nav_basic",
+      "prompt": "Какая команда показывает полный путь к текущей папке?",
+      "options": [
+        "ls",
+        "pwd",
+        "cd",
+        "cat"
+      ],
+      "check": {
+        "answer_index": 1
+      },
+      "hints": [
+        "Эта команда не показывает файлы, а печатает путь.",
+        "Её имя — print working directory.",
+        "pwd."
+      ],
+      "explanation": "pwd (print working directory) печатает полный путь текущей папки.",
+      "goal": "Вспомнить команду показа текущего пути.",
+      "context": "Учитель спрашивает: «Где ты?» Ты можешь сказать «ну тут», а можешь ответить как профессионал.",
+      "given": "Ты в терминале.",
+      "accepts": [
+        "Выбрана верная команда."
+      ],
+      "constraints": [],
+      "trains": [
+        "pwd"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "nav_008",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "mcq",
+      "difficulty": -0.1,
+      "world": "nav_basic",
+      "prompt": "Что делает команда cd без аргументов?",
+      "options": [
+        "Печатает список файлов",
+        "Переходит в домашнюю папку",
+        "Очищает экран",
+        "Удаляет текущую папку"
+      ],
+      "check": {
+        "answer_index": 1
+      },
+      "hints": [
+        "cd — change directory, смена папки.",
+        "Без аргумента команда по умолчанию идёт домой.",
+        "Проверь: help cd."
+      ],
+      "explanation": "cd без аргумента переходит в домашнюю папку (HOME).",
+      "goal": "Вспомнить поведение cd без аргументов.",
+      "context": "Ты безнадёжно заблудился в трёх вложенных папках. Есть команда, которая возвращает домой, не спрашивая адрес.",
+      "given": "Ты в терминале.",
+      "accepts": [
+        "Выбран верный вариант."
+      ],
+      "constraints": [],
+      "trains": [
+        "cd без аргументов"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "nav_009",
+      "version": 1,
+      "primary_atom": "NAV.A",
+      "type": "typed",
+      "difficulty": 0.05,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "docs"
+      },
+      "prompt": "Ты в docs. Перейди в папку tmp, которая лежит на одном уровне с docs.",
+      "help_hint": true,
+      "hints": [
+        "Сначала поднимись на уровень вверх: .. Про cd: help cd.",
+        "Потом зайди в tmp: ../tmp.",
+        "Введи: cd ../tmp"
+      ],
+      "check": {
+        "cwd": "tmp"
+      },
+      "explanation": "cd ../tmp поднимается из docs в домашнюю папку и заходит в tmp.",
+      "goal": "Перейти из docs в соседнюю tmp.",
+      "context": "В docs всё ещё пахнет пауками. Ты слышал, что в tmp безопасно. Проверим.",
+      "given": "Текущая папка — docs, tmp лежит рядом.",
+      "accepts": [
+        "Текущая папка — tmp."
+      ],
+      "constraints": [],
+      "trains": [
+        "..",
+        "соседняя папка"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "nav_010",
+      "version": 1,
+      "primary_atom": "NAV.A",
+      "type": "typed",
+      "difficulty": 0.2,
+      "world": "search_basic",
+      "prompt": "Ты в school/logs. Перейди в school (на уровень выше).",
+      "help_hint": true,
+      "hints": [
+        "На уровень вверх поднимает .. Про cd: help cd.",
+        "Просто cd ..",
+        "Введи: cd .."
+      ],
+      "check": {
+        "cwd": "school"
+      },
+      "explanation": "cd .. поднимает на один уровень: из school/logs в school.",
+      "goal": "Подняться из logs в school.",
+      "context": "Логи прочитаны, сервер упал, учитель информатики на месте. Поднимаемся на уровень выше.",
+      "given": "Текущая папка — school/logs.",
+      "accepts": [
+        "Текущая папка — school."
+      ],
+      "constraints": [],
+      "trains": [
+        "..",
+        "подъём на уровень"
+      ],
+      "time_estimate": 1,
+      "patch": {
+        "cwd": "school/logs"
+      }
+    },
+    {
+      "id": "nav_011",
+      "version": 1,
+      "primary_atom": "NAV.A",
+      "type": "typed",
+      "difficulty": 0.3,
+      "world": "homework_missing",
+      "patch": {
+        "cwd": "homework"
+      },
+      "prompt": "Ты в папке homework. Перейди в desktop_backup, которая лежит рядом с homework.",
+      "help_hint": true,
+      "hints": [
+        "Папка рядом — значит на уровень выше, а потом в соседнюю. Про cd: help cd.",
+        "Путь: ../desktop_backup.",
+        "Введи: cd ../desktop_backup"
+      ],
+      "check": {
+        "cwd": "desktop_backup"
+      },
+      "explanation": "../desktop_backup — подняться из homework и зайти в соседнюю папку.",
+      "goal": "Перейти из homework в desktop_backup.",
+      "context": "Домашка пропала, но, говорят, в desktop_backup есть копия. Вдруг там. Осталось туда дойти.",
+      "given": "Текущая папка — homework, desktop_backup лежит рядом.",
+      "accepts": [
+        "Текущая папка — desktop_backup."
+      ],
+      "constraints": [],
+      "trains": [
+        "..",
+        "соседняя папка"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "nav_012",
+      "version": 1,
+      "primary_atom": "NAV.A",
+      "type": "typed",
+      "difficulty": 0.15,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "docs"
+      },
+      "prompt": "Ты в docs. Выйди в домашнюю папку (student) одним переходом вверх.",
+      "help_hint": true,
+      "hints": [
+        "Подняться на уровень вверх: .. Про cd: help cd.",
+        "Команда: cd ..",
+        "Введи: cd .."
+      ],
+      "check": {
+        "cwd": ""
+      },
+      "explanation": "cd .. из docs поднимает в домашнюю папку.",
+      "goal": "Вернуться из docs домой.",
+      "context": "Ты снова в docs, но уже не боишься. Пора домой, к readme.txt и вкусному чаю.",
+      "given": "Текущая папка — docs.",
+      "accepts": [
+        "Текущая папка — домашняя."
+      ],
+      "constraints": [],
+      "trains": [
+        "cd .."
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "view_003",
+      "version": 1,
+      "primary_atom": "VIEW.U",
+      "type": "typed",
+      "difficulty": 0.1,
+      "world": "nav_basic",
+      "prompt": "Выведи на экран только последнюю строку файла docs/notes.md.",
+      "help_hint": true,
+      "hints": [
+        "Конец файла печатает команда tail. Что она умеет: tail --help.",
+        "Флаг -n 1 задаёт одну строку.",
+        "Введи: tail -n 1 docs/notes.md"
+      ],
+      "check": {
+        "last_stdout_contains": "позвонить маме",
+        "last_stdout_not_contains": "# Заметки"
+      },
+      "explanation": "tail -n 1 выводит последнюю строку файла.",
+      "goal": "Вывести последнюю строку notes.md.",
+      "context": "В списке дел самое интересное всегда в конце: чтобы дойти до «позвонить маме», нужно осилить весь файл. tail экономит время.",
+      "given": "docs/notes.md — три строки.",
+      "accepts": [
+        "В выводе есть позвонить маме и нет заголовка."
+      ],
+      "constraints": [
+        "Не выводить весь файл."
+      ],
+      "trains": [
+        "tail",
+        "-n"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "view_004",
+      "version": 1,
+      "primary_atom": "VIEW.U",
+      "type": "typed",
+      "difficulty": -0.1,
+      "world": "nav_basic",
+      "prompt": "Выведи на экран всё содержимое файла docs/plan.txt.",
+      "help_hint": true,
+      "hints": [
+        "Весь файл печатает команда cat. Что она умеет: cat --help.",
+        "Просто передай ей файл.",
+        "Введи: cat docs/plan.txt"
+      ],
+      "check": {
+        "last_stdout_contains": "понедельник: математика"
+      },
+      "explanation": "cat <файл> печатает файл целиком.",
+      "goal": "Прочитать plan.txt целиком.",
+      "context": "Ты не помнишь, что у тебя по плану. В файле docs/plan.txt написано всё. К сожалению, там опять математика.",
+      "given": "docs/plan.txt — одна строка.",
+      "accepts": [
+        "В выводе есть строка понедельника."
+      ],
+      "constraints": [],
+      "trains": [
+        "cat"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "view_005",
+      "version": 1,
+      "primary_atom": "VIEW.U",
+      "type": "typed",
+      "difficulty": 0.35,
+      "world": "nav_basic",
+      "prompt": "Выведи на экран содержимое docs/notes.md вместе с номерами строк.",
+      "help_hint": true,
+      "hints": [
+        "У cat есть флаг для нумерации строк. Что умеет cat: cat --help.",
+        "Флаг -n нумерует все строки.",
+        "Введи: cat -n docs/notes.md"
+      ],
+      "check": {
+        "last_stdout_contains": "1",
+        "last_stdout_not_contains": "4"
+      },
+      "explanation": "cat -n печатает файл, добавляя перед каждой строкой её номер.",
+      "goal": "Напечатать notes.md с номерами строк.",
+      "context": "Учитель говорит: «Третья строка — ошибка». А ты считаешь строки с нуля или с единицы? cat -n спасает от позора.",
+      "given": "docs/notes.md — три строки.",
+      "accepts": [
+        "В выводе есть номера строк 1-3."
+      ],
+      "constraints": [
+        "Использовать cat с флагом."
+      ],
+      "trains": [
+        "cat -n"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "search_003",
+      "version": 1,
+      "primary_atom": "SEARCH.D",
+      "type": "typed",
+      "difficulty": 0.3,
+      "world": "search_basic",
+      "prompt": "Найди слово «ошибка» в school/logs/monday.log, не обращая внимания на регистр букв.",
+      "help_hint": true,
+      "hints": [
+        "У grep есть флаг для игнорирования регистра. Что умеет grep: grep --help.",
+        "Флаг -i игнорирует регистр.",
+        "Введи: grep -i \"ошибка\" school/logs/monday.log"
+      ],
+      "check": {
+        "last_stdout_contains": "ОШИБКА"
+      },
+      "explanation": "grep -i ищет без различения регистра: «ошибка» и «ОШИБКА» для него одно и то же.",
+      "goal": "Найти ОШИБКА по строчному запросу.",
+      "context": "Ты уже знаешь, что grep различает регистр. Теперь учимся делать так, чтобы ему было всё равно. Иногда и правда всё равно.",
+      "given": "В monday.log есть строка «ОШИБКА: диск переполнен».",
+      "accepts": [
+        "В выводе есть строка с ОШИБКА."
+      ],
+      "constraints": [
+        "Искать по одному файлу."
+      ],
+      "trains": [
+        "grep -i",
+        "регистр"
+      ],
+      "time_estimate": 3
+    },
+    {
+      "id": "search_004",
+      "version": 1,
+      "primary_atom": "SEARCH.D",
+      "type": "typed",
+      "difficulty": 0.1,
+      "world": "search_basic",
+      "prompt": "Найди все строки с ОШИБКА в файле school/logs/monday.log и покажи их номера.",
+      "help_hint": true,
+      "hints": [
+        "Номера строк показывает флаг grep. Что умеет grep: grep --help.",
+        "Флаг -n добавляет номер строки.",
+        "Введи: grep -n \"ОШИБКА\" school/logs/monday.log"
+      ],
+      "check": {
+        "last_stdout_contains": "ОШИБКА"
+      },
+      "explanation": "grep -n печатает строки и их номера в файле.",
+      "goal": "Найти ошибку в логе и её номер строки.",
+      "context": "Учитель спрашивает: «На какой строке?» Оказывается, grep умеет отвечать на этот вопрос. Удобно.",
+      "given": "В monday.log одна строка с ОШИБКА.",
+      "accepts": [
+        "В выводе есть ОШИБКА и номер строки."
+      ],
+      "constraints": [],
+      "trains": [
+        "grep -n"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "search_005",
+      "version": 1,
+      "primary_atom": "SEARCH.D",
+      "type": "mcq",
+      "difficulty": 0.25,
+      "world": "search_basic",
+      "prompt": "Какой флаг grep заставляет искать по всем вложенным папкам?",
+      "options": [
+        "-i",
+        "-n",
+        "-r",
+        "-l"
+      ],
+      "check": {
+        "answer_index": 2
+      },
+      "hints": [
+        "Помнишь search_002? Там нужен был один флаг.",
+        "Он означает recursive — рекурсивный.",
+        "Это -r."
+      ],
+      "explanation": "grep -r ищет рекурсивно по всем вложенным папкам.",
+      "goal": "Вспомнить флаг рекурсивного поиска.",
+      "context": "Ты ищешь ошибку в логах и не находишь. Шестое чувство подсказывает: нужно заглянуть в подпапки. Нужен флаг.",
+      "given": "В search_basic логи лежат в school/logs.",
+      "accepts": [
+        "Выбран верный флаг."
+      ],
+      "constraints": [],
+      "trains": [
+        "grep -r"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "file_005",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": 0.3,
+      "world": "files_basic",
+      "prompt": "Скопируй папку archive в папку archive_copy со всем содержимым.",
+      "help_hint": true,
+      "hints": [
+        "Для папок нужен рекурсивный флаг. Что умеет cp: cp --help.",
+        "Флаг -r копирует папку вместе с содержимым.",
+        "Введи: cp -r archive archive_copy"
+      ],
+      "check": {
+        "exists": [
+          "archive_copy",
+          "archive"
+        ]
+      },
+      "explanation": "cp без -r копирует только пустую папку или ругается; с -r копирует всё содержимое.",
+      "goal": "Получить копию папки archive.",
+      "context": "archive пуста, но ты — человек запасливый. Пусть будет ещё одна пустая папка, на всякий случай.",
+      "given": "В домашней папке есть archive.",
+      "accepts": [
+        "Существует archive_copy, archive осталась на месте."
+      ],
+      "constraints": [
+        "Оригинал archive не трогать."
+      ],
+      "trains": [
+        "cp -r"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "file_006",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": -0.1,
+      "world": "files_basic",
+      "prompt": "Создай пустой файл с именем notes.txt в домашней папке.",
+      "help_hint": true,
+      "hints": [
+        "Пустой файл создаёт команда touch. Что она умеет: touch --help.",
+        "Просто передай имя файла.",
+        "Введи: touch notes.txt"
+      ],
+      "check": {
+        "exists": [
+          "notes.txt"
+        ]
+      },
+      "explanation": "touch <файл> создаёт пустой файл, если его ещё нет.",
+      "goal": "Создать пустой notes.txt.",
+      "context": "Нужно место для записей. Файл пока пуст, как голова в понедельник утром.",
+      "given": "Домашняя папка files_basic.",
+      "accepts": [
+        "Существует notes.txt."
+      ],
+      "constraints": [
+        "Файл должен быть пустым."
+      ],
+      "trains": [
+        "touch"
+      ],
+      "time_estimate": 1
+    },
+    {
+      "id": "file_007",
+      "version": 1,
+      "primary_atom": "FILE.K",
+      "type": "typed",
+      "difficulty": 0.35,
+      "world": "files_basic",
+      "prompt": "Удали папку archive.",
+      "help_hint": true,
+      "hints": [
+        "Папку удаляют с флагом. Что умеет rm: rm --help.",
+        "Флаг -r удаляет папку с содержимым.",
+        "Введи: rm -r archive"
+      ],
+      "check": {
+        "not_exists": [
+          "archive"
+        ],
+        "exists": [
+          "readme.txt"
+        ]
+      },
+      "explanation": "rm без -r не удаляет папки; rm -r удаляет папку и всё, что внутри.",
+      "goal": "Удалить папку archive.",
+      "context": "archive оказалась пустой, как твои планы на выходные. Удаляем — меньше папок, больше порядка.",
+      "given": "В домашней папке есть archive.",
+      "accepts": [
+        "archive больше нет, остальные файлы на месте."
+      ],
+      "constraints": [
+        "Не задеть readme.txt."
+      ],
+      "trains": [
+        "rm -r"
+      ],
+      "time_estimate": 2
+    },
+    {
+      "id": "nav_013",
+      "version": 1,
+      "primary_atom": "NAV.K",
+      "type": "typed",
+      "difficulty": 0.0,
+      "world": "nav_basic",
+      "patch": {
+        "cwd": "docs"
+      },
+      "prompt": "Ты в docs. Вернись в домашнюю папку командой cd без аргументов.",
+      "help_hint": true,
+      "hints": [
+        "Посмотри, что умеет cd без аргументов: help cd.",
+        "cd без аргументов возвращает в домашнюю папку.",
+        "Введи: cd"
+      ],
+      "check": {
+        "cwd": ""
+      },
+      "explanation": "cd без аргументов переходит в домашнюю папку (HOME).",
+      "goal": "Вернуться домой командой cd без аргументов.",
+      "context": "Ты снова в docs. Домой можно разными путями: через .. или просто попросить cd без лишних слов. Второй способ короче.",
+      "given": "Текущая папка — docs.",
+      "accepts": [
+        "Текущая папка — домашняя."
+      ],
+      "constraints": [
+        "Использовать cd без аргументов."
+      ],
+      "trains": [
+        "cd без аргументов"
+      ],
+      "time_estimate": 1
     }
   ]
 }

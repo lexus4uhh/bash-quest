@@ -88,7 +88,7 @@ python smoke.py         # every task solved by its own hint, plus a negative che
 
 ```
 --------------------------------------------------------------------------
-задание 2 из 15  NAV.K · Знать команду перехода
+задание 2 из 37  NAV.K · Воспроизвести команды навигации
 ...
 --------------------------------------------------------------------------
 student@bash:~$ cd docs
@@ -102,7 +102,7 @@ Slash commands are the trainer's own actions:
 | Command | Action |
 |---|---|
 | `/check` | check the current state of the world against the task |
-| `/hint` | show the next hint, up to three |
+| `/hint` | show the next hint, up to three; a help pointer is free |
 | `/next` | skip to the next task |
 | `/quit` | leave |
 
