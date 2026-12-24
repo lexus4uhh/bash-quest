@@ -1,39 +1,39 @@
 # Bash-Quest
 
-Adaptive bash trainer for 8th graders. A student types real commands in an isolated
-container, the answer is judged by the resulting file-system state, and the next task
-is picked by the weakest skill with success probability near 50%.
+Bash trainer for 8th graders. Students type real commands in isolated Docker
+containers through a browser terminal, and teachers use a web dashboard. The task
+selector uses an experimental skill heuristic; its estimates are not calibrated
+probabilities or established diagnoses.
 
-The interface is a plain terminal: a task header, then a live shell prompt.
+## Run a web lesson
 
-## Run a lesson
+Install Python 3.11+ and Docker on the server, then:
 
-One machine is the server, students and the teacher connect to it over the local
-network.
-
-```
+```bash
 pip install -r requirements.txt
 docker build -t bashquest-sandbox:1 .
-copy server.example.toml server.toml   # then set the teacher password
-python server.py
+cp server.example.toml server.toml  # Windows: copy server.example.toml server.toml
+# Set a unique teacher_password in server.toml.
+python web_server.py
 ```
 
-Every client needs this repository (or the built exe) and nothing else:
+Open `http://127.0.0.1:8080/` for the student terminal and
+`http://127.0.0.1:8080/teacher` for the teacher dashboard. For a classroom, set
+`web_host = "0.0.0.0"` in `server.toml` and give students the server's LAN address.
+Students need only a browser. The server uses plain HTTP: use it only on a trusted
+classroom network, or put it behind HTTPS before using an untrusted network.
 
-```
-python client.py --host 10.8.115.3            # student
-python client.py --host 10.8.115.3 --teacher  # teacher, asks for the password
-```
+Each student's resume secret is kept in the browser tab's session storage. Reloading
+the same tab can resume a session; clearing or closing the tab can lose the secret.
+Sessions expire after `idle_minutes`. The teacher dashboard shows current activity,
+not a validated skill report or before/after diagnostic.
 
-The server prints its port. If students cannot connect, allow the port once, from an
-admin console:
+The browser terminal submits one line at a time to a real Bash process in Docker.
+The current directory is preserved, but shell variables, interactive editors and
+other stateful terminal programs are not supported between lines.
 
-```
-netsh advfirewall firewall add rule name="bashquest" dir=in action=allow protocol=TCP localport=8765
-```
-
-Windows needs Python 3.10+ and Docker Desktop running. Use a console with a Unicode
-font and UTF-8 code page (`chcp 65001`) so the task text looks right.
+The original terminal client and JSON-lines server remain available with
+`python server.py` and `python client.py --host HOST`.
 
 ## Run alone, without a server
 
@@ -43,7 +43,7 @@ python cli.py
 
 The same session, straight in one terminal. Handy while writing content.
 
-## Sessions and the teacher
+## Original terminal server sessions
 
 - a student picks a nick, 2-16 characters, latin letters, digits, `-` and `_`;
 - the nick is unique for the lifetime of the server process and is the resume key:
@@ -80,7 +80,7 @@ back), `enter` (print, then wait for an empty line to load the next task), `boar
 ## Check
 
 ```
-python -m pytest -q     # engine tests
+python -m pytest -q     # includes Docker integration tests
 python smoke.py         # every task solved by its own hint, plus a negative check
 ```
 
@@ -115,7 +115,9 @@ runs exactly where the previous one ended.
 ## Files
 
 ```
-server.py           asyncio server: nick login, resume, teacher board
+web_server.py       browser-facing server, student sessions and teacher dashboard
+web/                browser terminal and teacher dashboard
+server.py           original asyncio terminal server
 client.py           thin tcp client for students and the teacher
 cli.py              the same session in one terminal, no network
 smoke.py            runs the whole content bank end to end
@@ -142,10 +144,13 @@ docs/               passport, plan, math notes
 `Dockerfile`:
 
 - one container per session, `--network none`, 128 MB, 0.5 CPU, 64 pids, user `student`;
+- a read-only container filesystem with size-limited writable home and `/tmp`;
+- command output is capped and commands run under a timeout; detached background
+  processes and classroom load still need evaluation on the target server;
 - the world is packed into a tar stream on the host and unpacked inside the container,
   so file modes and symlinks survive (a Windows bind mount would drop them);
-- before every task the home directory is wiped and the world is unpacked again, so tasks
-  never leak into each other;
+- before every task the home directory is wiped and the world is unpacked again; other
+  container state and background processes are not reset between tasks;
 - each command runs as `docker exec`, the working directory is kept in Python because
   `cd` does not survive a new shell;
 - a server holds one container per live nick, so 25 students need about 4 GB of memory;
@@ -156,3 +161,6 @@ docs/               passport, plan, math notes
 Schema is described in [ContentSchema.md](ContentSchema.md). `content/` is meant to grow:
 new atoms, worlds and tasks need no code changes, only `python smoke.py` and
 `python -m pytest -q` to confirm the bank is still consistent.
+
+The CSV journal contains nicknames and is not necessarily anonymous. Keep it local,
+restrict access and agree on a retention period with the school before collecting data.

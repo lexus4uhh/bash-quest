@@ -46,7 +46,7 @@ op: {R, K, A, U, C, D}.
 - A string value is a file with that content.
 - An object value is a directory.
 - `cwd` is relative to the home directory; `""` means the home directory itself.
-- `setup` is an optional list of shell commands run after the tree is created.
+- `setup` is reserved for future use and is not executed by the current engine.
 
 ### `tasks.json`
 
@@ -104,5 +104,8 @@ Supported `check` fields:
 | `cwd` | required working directory (relative to home) |
 | `exists` / `not_exists` | paths that must / must not exist |
 | `contains` / `absent` | substrings required in / forbidden from files |
+| `file_equals` | mapping of file paths to their exact required content |
 | `last_stdout_contains` / `last_stdout_not_contains` | text in the last command's output |
+| `last_stdout_contains_all` | list of strings all required in the last command's output |
+| `last_stdout_equals` | exact last command output, excluding trailing newlines |
 | `answer_index` | correct option index for multiple-choice tasks |
