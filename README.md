@@ -31,6 +31,9 @@ not a validated skill report or before/after diagnostic.
 The browser terminal submits one line at a time to a real Bash process in Docker.
 The current directory is preserved, but shell variables, interactive editors and
 other stateful terminal programs are not supported between lines.
+Use Up/Down for command history, Ctrl+Left/Right to move by word,
+Ctrl+Backspace/Delete to delete by word, and Ctrl+L to clear the display.
+Browser or operating-system shortcuts may override some key combinations.
 
 The original terminal client and JSON-lines server remain available with
 `python server.py` and `python client.py --host HOST`.

@@ -10,13 +10,49 @@ if (document.body.dataset.page === 'student') {
   const form = document.querySelector('#terminal-form');
   const input = document.querySelector('#command');
   const prompt = document.querySelector('#prompt');
-  const history = [];
-  let position = 0, nick = '', token = '', busy = false, waiting = false;
-  output.textContent = output.textContent.replaceAll('\\n', '\n');
+  const terminal = document.querySelector('#terminal-scroll');
+  const history = new TerminalKeys.History();
+  let nick = '', token = '', busy = false, waiting = false;
+
+  // Only render SGR colours and bold. All text is inserted as text nodes;
+  // other terminal control sequences are discarded, never interpreted as HTML.
+  function ansiFragment(text) {
+    const fragment = document.createDocumentFragment();
+    const controls = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\](?:[^\x07\x1b]|\x1b(?!\\))*(?:\x07|\x1b\\)|\x1b[@-_]/g;
+    let last = 0, colour = '', bold = false, match;
+    function append(value) {
+      if (!value) return;
+      if (!colour && !bold) { fragment.append(document.createTextNode(value)); return; }
+      const span = document.createElement('span');
+      if (colour) span.classList.add('ansi-' + colour);
+      if (bold) span.classList.add('ansi-bold');
+      span.textContent = value;
+      fragment.append(span);
+    }
+    while ((match = controls.exec(text)) !== null) {
+      append(text.slice(last, match.index));
+      const sgr = /^\x1b\[([\d;]*)m$/.exec(match[0]);
+      if (sgr) {
+        for (const code of (sgr[1] || '0').split(';').map(Number)) {
+          if (code === 0) { colour = ''; bold = false; }
+          else if (code === 1) bold = true;
+          else if (code === 22) bold = false;
+          else if (code === 39) colour = '';
+          else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) colour = code;
+        }
+      }
+      last = controls.lastIndex;
+    }
+    append(text.slice(last));
+    return fragment;
+  }
   function write(text) {
-    if (text) output.textContent += '\n' + text + '\n';
-    const body = document.querySelector('.terminal-body');
-    body.scrollTop = body.scrollHeight;
+    if (text) {
+      output.append(document.createTextNode('\n'));
+      output.append(ansiFragment(text));
+      output.append(document.createTextNode('\n'));
+    }
+    terminal.scrollTop = terminal.scrollHeight;
   }
   async function send(action, line = '') {
     return post('/api/student', {nick, token, action, line});
@@ -24,7 +60,7 @@ if (document.body.dataset.page === 'student') {
   function render(data) {
     write(data.text);
     waiting = data.next;
-    prompt.textContent = data.next ? 'Enter — следующее задание' : (data.prompt || '$');
+    prompt.replaceChildren(ansiFragment(data.next ? 'Enter — следующее задание' : (data.prompt || '$')));
     if (data.quit) { nick = ''; token = ''; prompt.textContent = 'ник $'; }
     input.focus();
   }
@@ -33,7 +69,7 @@ if (document.body.dataset.page === 'student') {
     if (busy) return;
     const line = input.value;
     input.value = '';
-    if (line && nick) { history.push(line); position = history.length; }
+    if (line && nick && !waiting) history.add(line);
     busy = true;
     input.disabled = true;
     try {
@@ -46,15 +82,39 @@ if (document.body.dataset.page === 'student') {
         write('Вход: ' + nick);
         render(await send('open'));
       } else {
-        if (!waiting) write(prompt.textContent + ' ' + line);
+        if (!waiting) {
+          output.append(document.createTextNode('\n'));
+          for (const node of prompt.childNodes) output.append(node.cloneNode(true));
+          output.append(document.createTextNode(' ' + line + '\n'));
+        }
         render(await send('line', line));
       }
-    } catch (error) { write('Ошибка: ' + error.message); }
+    } catch (error) { write('\x1b[31mОшибка: ' + error.message + '\x1b[0m'); }
     finally { busy = false; input.disabled = false; input.focus(); }
   });
   input.addEventListener('keydown', event => {
-    if (event.key === 'ArrowUp' && history.length) { event.preventDefault(); position = Math.max(0, position - 1); input.value = history[position]; }
-    if (event.key === 'ArrowDown' && history.length) { event.preventDefault(); position = Math.min(history.length, position + 1); input.value = history[position] || ''; }
+    if (event.isComposing) return;
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey &&
+        (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      input.value = event.key === 'ArrowUp' ? history.up(input.value) : history.down(input.value);
+      input.setSelectionRange(input.value.length, input.value.length);
+      return;
+    }
+    if (event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+      const result = TerminalKeys.edit(input.value, input.selectionStart, input.selectionEnd, event.key);
+      if (result) {
+        event.preventDefault();
+        input.value = result.text;
+        input.setSelectionRange(result.position, result.position);
+      } else if (event.key.toLowerCase() === 'l') {
+        event.preventDefault();
+        output.replaceChildren();
+      }
+    }
+  });
+  terminal.addEventListener('click', () => {
+    if (window.getSelection().isCollapsed && !busy) input.focus();
   });
   setInterval(async () => { if (nick && !busy) { try { await send('heartbeat'); } catch (_) {} } }, 15000);
 } else {

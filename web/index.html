@@ -1,6 +1,27 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bash-Quest</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
-<body data-page="student"><header><a class="brand" href="/">BASH<span>QUEST</span><small> / учебный терминал</small></a><a href="/teacher">Учителю →</a></header>
-<main><div class="intro"><div><div class="eyebrow">ПРАКТИКА · КОМАНДНАЯ СТРОКА</div><h1>Учись через команду<span>.</span></h1><p>Настоящий Bash, понятные задания и пространство для экспериментов.</p></div><div class="status"><i></i> ПЕСОЧНИЦА LINUX</div></div>
-<section class="terminal" aria-label="Учебный терминал"><div class="terminal-top"><div class="dots"><i></i><i></i><i></i></div><span>student@bash-quest: ~</span><span class="terminal-label">BASH SESSION</span></div><div class="terminal-body"><pre id="output" aria-live="polite">Добро пожаловать в Bash-Quest!\n\nВведи ник, чтобы начать. Используй латинские буквы, цифры, - и _.</pre><form id="terminal-form"><label id="prompt" for="command">ник $</label><input id="command" autocomplete="off" spellcheck="false" autofocus aria-label="Команда или ник"><button class="sr-only" type="submit">Отправить</button></form></div><div class="terminal-bottom"><span><b>●</b> ГОТОВ К РАБОТЕ</span><span>ENTER ↵ &nbsp; ОТПРАВИТЬ</span></div></section>
-<div class="footer-hints"><span><kbd>/check</kbd> проверить ответ</span><span><kbd>/hint</kbd> подсказка</span><span><kbd>/next</kbd> пропустить</span><span><kbd>↑ ↓</kbd> история</span></div><p class="note">Команды выполняются в изолированной среде. Каждая строка запускается отдельно; текущая папка сохраняется.</p></main><footer>BASH-QUEST <span>Практика, в которой можно ошибаться.</span></footer></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>Bash-Quest</title>
+  <link rel="stylesheet" href="/terminal.css">
+  <script src="/terminal-keys.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="student">
+  <main class="terminal" aria-label="Учебный терминал Bash-Quest">
+    <div class="terminal-body" id="terminal-scroll">
+      <pre id="output" aria-live="polite">Bash-Quest — учебный терминал
+
+Введи ник: 2–16 латинских букв, цифр, - или _.</pre>
+      <form id="terminal-form" autocomplete="off">
+        <label id="prompt" for="command">ник $</label>
+        <input id="command" type="text" autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" autofocus aria-label="Команда или ник">
+        <button class="sr-only" type="submit">Отправить</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

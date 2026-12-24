@@ -47,6 +47,7 @@ def test_student_resume_requires_secret_and_checks_are_serialized():
     status, login = r.login('masha')
     assert status == 200
     token = login['token']
+    assert r.students['masha']['session'].colour.enabled
     assert r.login('masha')[0] == 403
     assert r.login('masha', token)[0] == 200
     assert r.login('petya')[0] == 409
@@ -81,6 +82,8 @@ def test_http_serves_student_and_teacher_pages_and_api():
     try:
         assert 'Bash-Quest' in urllib.request.urlopen(url + '/').read().decode()
         assert 'учителя' in urllib.request.urlopen(url + '/teacher').read().decode().lower()
+        assert 'previousWord' in urllib.request.urlopen(url + '/terminal-keys.js').read().decode()
+        assert '.terminal-body' in urllib.request.urlopen(url + '/terminal.css').read().decode()
         request = urllib.request.Request(url + '/api/login', data=json.dumps({'nick': 'masha'}).encode(), headers={'Content-Type': 'application/json'})
         with urllib.request.urlopen(request) as response:
             assert json.load(response)['token']

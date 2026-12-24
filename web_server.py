@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from engine.ansi import Palette
 from engine.session import Session
 from server import load_settings, valid_nick
 
@@ -40,6 +41,7 @@ class WebRoom:
                 return 409, {"error": "Мест больше нет."}
             entry = {"token": secrets.token_urlsafe(32), "session": self.session_factory(nick),
                      "lock": threading.Lock(), "seen": time.monotonic(), "next": False}
+            entry["session"].colour = Palette(True)
             self.students[nick] = entry
             return 200, {"token": entry["token"]}
 
@@ -143,7 +145,9 @@ def make_handler(room):
         def do_GET(self):
             path = urlsplit(self.path).path
             files = {"/": ("index.html", "text/html"), "/teacher": ("teacher.html", "text/html"),
-                     "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
+                     "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css"),
+                     "/terminal-keys.js": ("terminal-keys.js", "text/javascript"),
+                     "/terminal.css": ("terminal.css", "text/css")}
             if path not in files:
                 self.send_error(404)
                 return
