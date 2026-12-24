@@ -31,12 +31,14 @@ def test_room_resumes_the_same_session():
     second = room.join("masha")
     assert first is second
     assert "nav_001" in second.seen
+    first.close()
 
 
 def test_room_refuses_extra_students():
     room = Room(settings(max_students=1))
     assert room.join("masha") is not None
     assert room.join("petya") is None
+    room.sessions["masha"].close()
 
 
 async def collect(room, messages):
@@ -65,12 +67,24 @@ class FakeWriter:
 
 def test_server_answers_login_with_a_task():
     room = Room(settings())
-    replies = asyncio.run(collect(room, [{"type": "login", "nick": "masha"}]))
-    assert replies[0]["type"] == "text"
-    assert "задание" in replies[0]["text"]
+    try:
+        replies = asyncio.run(collect(room, [{"type": "login", "nick": "masha"}]))
+        assert replies[0]["type"] == "text"
+        assert "задание" in replies[0]["text"]
+    finally:
+        for session in room.sessions.values():
+            session.close()
 
 
 def test_server_rejects_wrong_teacher_password():
     room = Room(settings(teacher_password="secret"))
     replies = asyncio.run(collect(room, [{"type": "teacher", "password": "nope"}]))
     assert replies[0]["type"] == "error"
+
+
+def test_duplicate_online_nick_does_not_disconnect_current_student():
+    room = Room(settings())
+    room.online.add('masha')
+    replies = asyncio.run(collect(room, [{'type': 'login', 'nick': 'masha'}]))
+    assert replies[0]['type'] == 'error'
+    assert 'masha' in room.online

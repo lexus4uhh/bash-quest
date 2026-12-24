@@ -47,6 +47,7 @@ class Session:
         self.idle_since: float | None = None
         self.last_input = ""
         self.solved = 0
+        self.passed = False
 
     # ---------- lifecycle ----------
 
@@ -95,7 +96,7 @@ class Session:
         self.passed = False
         self.started = time.time()
         if self.task is None:
-            return self.paint("green", "все навыки модуля освоены. готово.")
+            return self.paint("green", "доступные задания закончились. Для оценки навыков может потребоваться больше практики.")
 
         self.seen.add(self.task["id"])
         world = resolve_world(self.task, WORLDS)
@@ -104,6 +105,8 @@ class Session:
 
     def task_text(self) -> str:
         task = self.task
+        if task is None:
+            return self.paint("green", "доступные задания закончились.")
         atom = ATOMS[task["primary_atom"]]
         out = ["", self.paint("grey", "-" * WIDTH)]
         out.append(
@@ -158,9 +161,17 @@ class Session:
             return ""
         if line in ("/quit", "/exit", "/q"):
             return "__quit__"
+        if self.task is None:
+            return "доступные задания закончились. Введи /quit, чтобы выйти."
         if line == "/hint":
             return self.hint()
         if line == "/next":
+            write_row(
+                nickname=self.nick, session=self.id, task_id=self.task["id"],
+                atom=self.task["primary_atom"], difficulty=self.task.get("difficulty", 0),
+                correct="", hints_used=self.paid_hints(), attempts=self.attempts,
+                seconds=round(time.time() - self.started), check_message="skipped",
+            )
             return self.next_task()
         if line == "/check":
             return self.verdict()
@@ -206,21 +217,21 @@ class Session:
         self.attempts += 1
         ok, message = check(self.sandbox, task, self.stdout, self.answer)
 
-        # only the first attempt counts towards mastery
+        # Only the first attempt counts towards mastery; log retries as well.
         if self.attempts == 1:
             self.mastery.update(task["primary_atom"], ok, self.paid_hints())
-            write_row(
-                nickname=self.nick,
-                session=self.id,
-                task_id=task["id"],
-                atom=task["primary_atom"],
-                difficulty=task.get("difficulty", 0),
-                correct=ok,
-                hints_used=self.paid_hints(),
-                attempts=self.attempts,
-                seconds=round(time.time() - self.started),
-                check_message=message,
-            )
+        write_row(
+            nickname=self.nick,
+            session=self.id,
+            task_id=task["id"],
+            atom=task["primary_atom"],
+            difficulty=task.get("difficulty", 0),
+            correct=ok,
+            hints_used=self.paid_hints(),
+            attempts=self.attempts,
+            seconds=round(time.time() - self.started),
+            check_message=message,
+        )
 
         out = [self.paint("green", message) if ok else self.paint("red", message)]
         self.passed = ok

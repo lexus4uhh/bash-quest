@@ -26,6 +26,10 @@ def check(sandbox: Sandbox, task: dict, stdout: str = "", answer: int | None = N
         if content is None or text not in content:
             return False, f"В файле {rel} нет нужного текста."
 
+    for rel, text in (spec.get("file_equals") or {}).items():
+        if sandbox.read(rel) != text:
+            return False, f"Содержимое файла {rel} отличается от ожидаемого."
+
     for rel, text in (spec.get("absent") or {}).items():
         content = sandbox.read(rel)
         if content is not None and text in content:
@@ -35,8 +39,14 @@ def check(sandbox: Sandbox, task: dict, stdout: str = "", answer: int | None = N
     if required and required not in stdout:
         return False, "В выводе команды нет того, что нужно."
 
+    if any(text not in stdout for text in spec.get("last_stdout_contains_all", [])):
+        return False, "В выводе команды нет того, что нужно."
+
     forbidden = spec.get("last_stdout_not_contains")
     if forbidden and forbidden in stdout:
         return False, "В выводе лишнее."
+
+    if "last_stdout_equals" in spec and stdout != spec["last_stdout_equals"]:
+        return False, "Вывод отличается от ожидаемого."
 
     return True, "Верно!"

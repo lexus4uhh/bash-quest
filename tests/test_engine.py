@@ -134,3 +134,93 @@ def test_help_pointer_is_free_and_answer_hint_cancels_mastery():
     session.hints = 3
     session.answer_shown = True
     assert session.paid_hints() == 3
+
+
+def test_exhausted_session_does_not_claim_mastery_or_crash(monkeypatch):
+    from engine.session import Session
+
+    session = Session()
+    monkeypatch.setattr("engine.session.next_task", lambda *args: None)
+    message = session.next_task()
+    assert "закончились" in message
+    assert "освоены" not in message
+    assert "закончились" in session.task_text()
+    assert "закончились" in session.submit("pwd")
+    assert session.submit("/quit") == "__quit__"
+    session.close()
+
+
+def test_retry_is_logged_without_updating_mastery_twice(monkeypatch):
+    from engine.session import Session
+
+    session = Session()
+    session.task = {"id": "example", "primary_atom": "NAV.K", "type": "typed"}
+    rows = []
+    monkeypatch.setattr("engine.session.check", lambda *args: (False, "wrong"))
+    monkeypatch.setattr("engine.session.write_row", lambda **row: rows.append(row))
+    session.verdict()
+    state = session.mastery.state["NAV.K"][:]
+    session.verdict()
+    assert session.mastery.state["NAV.K"] == state
+    assert [row["attempts"] for row in rows] == [1, 2]
+    session.close()
+
+
+def test_exact_stdout_rejects_extra_lines():
+    task = {"check": {"last_stdout_equals": "first"}}
+    assert check(None, task, "first")[0]
+    assert not check(None, task, "first\nextra")[0]
+
+
+def test_exact_file_check_rejects_modified_or_missing_original():
+    class Files:
+        def __init__(self, values):
+            self.values = values
+
+        def read(self, path):
+            return self.values.get(path)
+
+    task = {"check": {"file_equals": {"source": "text\n", "copy": "text\n"}}}
+    assert check(Files({"source": "text\n", "copy": "text\n"}), task)[0]
+    assert not check(Files({"copy": "text\n"}), task)[0]
+    assert not check(Files({"source": "text\n", "copy": "text\nextra"}), task)[0]
+
+
+def test_stdout_contains_all_requires_each_part():
+    task = {"check": {"last_stdout_contains_all": ["monday.log", "ОШИБКА"]}}
+    assert check(None, task, "monday.log: ОШИБКА")[0]
+    assert not check(None, task, "monday.log")[0]
+
+
+def test_validate_rejects_malformed_exact_checks():
+    task = dict(TASKS[0], check={"file_equals": {"file": 1}, "last_stdout_contains_all": "text"})
+    errors = validate(ATOMS, WORLDS, [task])
+    assert any('file_equals must map' in e for e in errors)
+    assert any('last_stdout_contains_all must be' in e for e in errors)
+
+
+def test_sandbox_caps_output_and_kills_timed_out_command(sandbox):
+    from engine.sandbox import OUTPUT_LIMIT
+    sandbox.prepare({}, '')
+    result = sandbox.run('yes x | head -c 400000')
+    assert len(result['stdout'].encode()) <= OUTPUT_LIMIT
+    assert 'output truncated' in result['stderr']
+    timed = sandbox.run('sleep 30')
+    assert timed['exit_code'] == 124
+    assert 'timeout' in timed['stderr']
+    assert 'sleep 30' not in sandbox.run('ps -eo args')['stdout']
+
+
+def test_skip_is_logged_without_updating_mastery(monkeypatch):
+    from engine.session import Session
+    session = Session()
+    session.task = {'id': 'example', 'primary_atom': 'NAV.K', 'type': 'typed'}
+    rows = []
+    monkeypatch.setattr('engine.session.write_row', lambda **row: rows.append(row))
+    monkeypatch.setattr(session, 'next_task', lambda: 'next')
+    before = session.mastery.state['NAV.K'][:]
+    assert session.submit('/next') == 'next'
+    assert rows[0]['check_message'] == 'skipped'
+    assert rows[0]['correct'] == ''
+    assert session.mastery.state['NAV.K'] == before
+    session.close()

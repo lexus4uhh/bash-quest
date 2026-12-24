@@ -2,3 +2,7 @@ port = 8765
 teacher_password = "смени-меня"
 max_students = 25
 idle_minutes = 15
+
+# Web server: change to 0.0.0.0 only on a trusted classroom network.
+web_host = "127.0.0.1"
+web_port = 8080

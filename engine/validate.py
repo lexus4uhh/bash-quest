@@ -8,9 +8,12 @@ CHECK_KEYS = {
     "exists",
     "not_exists",
     "contains",
+    "file_equals",
     "absent",
     "last_stdout_contains",
+    "last_stdout_contains_all",
     "last_stdout_not_contains",
+    "last_stdout_equals",
     "answer_index",
 }
 
@@ -41,6 +44,14 @@ def validate(atoms: dict, worlds: dict, tasks: list) -> list[str]:
         unknown = set(spec) - CHECK_KEYS
         if unknown:
             errors.append(f"{tid}: unknown check keys {sorted(unknown)}")
+        if "file_equals" in spec and (not isinstance(spec["file_equals"], dict) or
+                not all(isinstance(k, str) and isinstance(v, str) for k, v in spec["file_equals"].items())):
+            errors.append(f"{tid}: file_equals must map paths to strings")
+        if "last_stdout_equals" in spec and not isinstance(spec["last_stdout_equals"], str):
+            errors.append(f"{tid}: last_stdout_equals must be a string")
+        if "last_stdout_contains_all" in spec and (not isinstance(spec["last_stdout_contains_all"], list) or
+                not all(isinstance(v, str) for v in spec["last_stdout_contains_all"])):
+            errors.append(f"{tid}: last_stdout_contains_all must be a list of strings")
 
         if not task.get("hints"):
             errors.append(f"{tid}: no hints")

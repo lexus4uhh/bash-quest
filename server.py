@@ -112,6 +112,9 @@ class Room:
 
 
 async def serve_student(room: Room, reader, writer, nick: str, colour: bool) -> None:
+    if nick in room.online:
+        await send(writer, type="error", text="этот ник уже подключён")
+        return
     session = room.join(nick)
     if session is None:
         await send(writer, type="error", text="мест нет, попробуй позже")
@@ -122,30 +125,31 @@ async def serve_student(room: Room, reader, writer, nick: str, colour: bool) -> 
 
     room.online.add(nick)
     # a fresh session shows its task, a resumed one repeats the current task
-    await send(
-        writer,
-        type="text",
-        text=session.task_text() if session.seen else session.next_task(),
-    )
+    try:
+        initial = session.task_text() if session.seen else await asyncio.to_thread(session.next_task)
+        await send(writer, type="text", text=initial)
 
-    while True:
-        await send(writer, type="prompt", text=session.prompt())
-        message = await read_message(reader)
-        if message is None:
-            break
-
-        text = session.submit((message.get("text") or "").strip())
-        if text == "__quit__":
-            await send(writer, type="bye", text="до встречи")
-            break
-        if text:
-            await send(writer, type="text", text=text)
-
-        if session.passed:
-            await send(writer, type="enter", text="Enter — следующее задание")
-            if await read_message(reader) is None:
+        while True:
+            await send(writer, type="prompt", text=session.prompt())
+            message = await read_message(reader)
+            if message is None:
                 break
-            await send(writer, type="text", text=session.next_task())
+
+            text = await asyncio.to_thread(session.submit, (message.get("text") or "").strip())
+            if text == "__quit__":
+                await send(writer, type="bye", text="до встречи")
+                break
+            if text:
+                await send(writer, type="text", text=text)
+
+            if session.passed:
+                await send(writer, type="enter", text="Enter — следующее задание")
+                if await read_message(reader) is None:
+                    break
+                await send(writer, type="text", text=await asyncio.to_thread(session.next_task))
+    finally:
+        room.online.discard(nick)
+        room.leave(nick)
 
 
 async def serve_teacher(room: Room, reader, writer) -> None:
@@ -180,9 +184,6 @@ async def handle(room: Room, reader, writer) -> None:
     except (ConnectionError, asyncio.IncompleteReadError):
         pass
     finally:
-        if nick:
-            room.online.discard(nick)
-            room.leave(nick)
         writer.close()
 
 
@@ -195,14 +196,22 @@ async def ticker(room: Room) -> None:
 
 async def main() -> None:
     settings = load_settings()
+    if not settings.get("teacher_password") or settings["teacher_password"] in {"teacher", "смени-меня"}:
+        raise SystemExit("Укажите собственный teacher_password в server.toml.")
     room = Room(settings)
-    asyncio.create_task(ticker(room))
+    ticker_task = asyncio.create_task(ticker(room))
     server = await asyncio.start_server(
         lambda r, w: handle(room, r, w), "0.0.0.0", settings["port"]
     )
     print(f"порт {settings['port']}, учеников максимум {settings['max_students']}")
-    async with server:
-        await server.serve_forever()
+    try:
+        async with server:
+            await server.serve_forever()
+    finally:
+        ticker_task.cancel()
+        await asyncio.gather(ticker_task, return_exceptions=True)
+        for session in room.sessions.values():
+            await asyncio.to_thread(session.close)
 
 
 if __name__ == "__main__":

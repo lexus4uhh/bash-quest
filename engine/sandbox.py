@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import io
+import shlex
 import shutil
 import subprocess
 import tarfile
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from engine.content import materialize
 
 CWD_MARK = "<<<CWD>>>"
 EXIT_MARK = "<<<EXIT>>>"
+OUTPUT_LIMIT = 256 * 1024
 
 
 class Sandbox:
@@ -46,25 +49,26 @@ class Sandbox:
         modes: dict = {}
         materialize(tree, self.seed, modes)
         # a clean home with the world unpacked, permissions and links preserved
-        self._exec("find /home/student -mindepth 1 -delete", as_root=True)
-        subprocess.run(
+        self._require_success(self._exec("find /home/student -mindepth 1 -delete", as_root=True), "clear world")
+        archive = subprocess.run(
             ["docker", "exec", "-i", "-uroot", self.name, "tar", "-xf", "-", "-C", VIRTUAL_HOME],
             input=self._archive(),
             capture_output=True,
             timeout=30,
         )
-        self._exec("chown -R student:student /home/student", as_root=True)
+        self._require_success(archive, "extract world")
+        self._require_success(self._exec("chown -R student:student /home/student", as_root=True), "set ownership")
         # tar keeps windows default bits, so restore unix defaults first
-        self._exec("chmod -R u+rwX,go+rX,go-w /home/student", as_root=True)
+        self._require_success(self._exec("chmod -R u+rwX,go+rX,go-w /home/student", as_root=True), "set permissions")
         for rel, mode in modes.items():
-            self._exec(f"chmod {mode} {self._quote(rel)}", as_root=True)
+            self._require_success(self._exec(f"chmod {self._quote(mode)} {self._quote(rel)}", as_root=True), "set file mode")
         self.cwd = cwd
 
     def run(self, command: str) -> dict:
         self._ensure_container()
         script = "\n".join(
             [
-                f"cd '{VIRTUAL_HOME}/{self.cwd}' || exit 1",
+                f"cd {self._quote(f'{VIRTUAL_HOME}/{self.cwd}')} || exit 1",
                 command,
                 "__code=$?",
                 f"printf '\\n%s%s\\n%s%s\\n' '{CWD_MARK}' \"$PWD\" '{EXIT_MARK}' \"$__code\"",
@@ -79,11 +83,19 @@ class Sandbox:
         if len(rest) != 2:
             return {"stdout": out_text, "stderr": err_text, "exit_code": proc.returncode}
 
-        self.cwd = rest[0].strip().removeprefix(VIRTUAL_HOME).lstrip("/")
+        try:
+            exit_code = int(rest[1].strip())
+        except ValueError:
+            return {"stdout": out_text, "stderr": err_text, "exit_code": proc.returncode}
+
+        path = rest[0].strip()
+        if path != VIRTUAL_HOME and not path.startswith(VIRTUAL_HOME + "/"):
+            return {"stdout": out.rstrip("\n"), "stderr": (err_text + "\nВыход за пределы домашней папки не сохраняется.").strip(), "exit_code": 1}
+        self.cwd = path.removeprefix(VIRTUAL_HOME).lstrip("/")
         return {
             "stdout": out.rstrip("\n"),
             "stderr": err_text,
-            "exit_code": int(rest[1].strip()),
+            "exit_code": exit_code,
         }
 
     def exists(self, rel: str) -> bool:
@@ -104,18 +116,48 @@ class Sandbox:
 
     @staticmethod
     def _quote(rel: str) -> str:
-        return "'" + rel.replace("'", "'\\''") + "'"
+        return shlex.quote(rel)
+
+    @staticmethod
+    def _require_success(proc: subprocess.CompletedProcess, step: str) -> None:
+        if proc.returncode != 0:
+            raise RuntimeError(f"{step}: {proc.stderr.decode('utf-8', 'replace').strip()}")
 
     def _exec(self, script: str, as_root: bool = False) -> subprocess.CompletedProcess:
         user = "root" if as_root else "student"
+        args = ["docker", "exec", "-u", user, self.name, "timeout", "-k", "1", str(EXEC_TIMEOUT), "bash", "-c", script]
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+        buffers = [bytearray(), bytearray()]
+        truncated = [False, False]
+
+        def drain(stream, index):
+            while True:
+                chunk = stream.read1(8192)
+                if not chunk:
+                    break
+                remaining = max(0, OUTPUT_LIMIT - len(buffers[index]))
+                buffers[index].extend(chunk[:remaining])
+                if len(chunk) > remaining:
+                    truncated[index] = True
+
+        readers = [threading.Thread(target=drain, args=(stream, index), daemon=True)
+                   for index, stream in enumerate((proc.stdout, proc.stderr))]
+        for reader in readers:
+            reader.start()
         try:
-            return subprocess.run(
-                ["docker", "exec", "-u", user, self.name, "bash", "-c", script],
-                capture_output=True,
-                timeout=EXEC_TIMEOUT,
-            )
+            code = proc.wait(timeout=EXEC_TIMEOUT + 3)
         except subprocess.TimeoutExpired:
-            return subprocess.CompletedProcess([], 124, b"", f"timeout: {EXEC_TIMEOUT}s".encode())
+            proc.kill()
+            proc.wait()
+            code = 124
+        for reader in readers:
+            reader.join()
+        out, err = (bytes(buffer) for buffer in buffers)
+        if any(truncated):
+            err += b"\noutput truncated"
+        if code == 124:
+            err += f"\ntimeout: {EXEC_TIMEOUT}s".encode()
+        return subprocess.CompletedProcess(args, code, out, err)
 
     def _ensure_container(self) -> None:
         if self._started:
@@ -125,6 +167,10 @@ class Sandbox:
                 "docker", "run", "-d", "--rm",
                 "--name", self.name,
                 "--network", "none",
+                "--read-only",
+                "--tmpfs", "/home/student:rw,size=64m,uid=1000,gid=1000,mode=0700",
+                "--tmpfs", "/tmp:rw,size=32m,mode=1777",
+                "--security-opt", "no-new-privileges",
                 "--memory", "128m",
                 "--cpus", "0.5",
                 "--pids-limit", "64",
