@@ -49,6 +49,15 @@ def test_sandbox_has_no_network(sandbox):
     assert sandbox.run("getent hosts example.com")["exit_code"] != 0
 
 
+def test_new_task_replaces_container_and_removes_background_processes(sandbox):
+    sandbox.prepare({}, '')
+    assert sandbox.run('touch /tmp/old-task; sleep 300 >/dev/null 2>&1 &')['exit_code'] == 0
+    assert 'sleep 300' in sandbox.run('ps -eo args')['stdout']
+    sandbox.prepare({}, '')
+    assert 'sleep 300' not in sandbox.run('ps -eo args')['stdout']
+    assert sandbox.run('test -e /tmp/old-task')['exit_code'] != 0
+
+
 def test_sandbox_applies_file_mode(sandbox):
     sandbox.prepare({"key": {"$file": "k", "mode": "600"}}, "")
     assert sandbox.run("stat -c %a key")["stdout"] == "600"
@@ -205,6 +214,10 @@ def test_sandbox_caps_output_and_kills_timed_out_command(sandbox):
     result = sandbox.run('yes x | head -c 400000')
     assert len(result['stdout'].encode()) <= OUTPUT_LIMIT
     assert 'output truncated' in result['stderr']
+    result = sandbox.run('yes x | head -c 400000; mkdir docs; cd docs; false')
+    assert result['exit_code'] == 1
+    assert sandbox.cwd == 'docs'
+    assert sandbox.run('pwd')['stdout'] == '/home/student/docs'
     timed = sandbox.run('sleep 30')
     assert timed['exit_code'] == 124
     assert 'timeout' in timed['stderr']
@@ -224,3 +237,51 @@ def test_skip_is_logged_without_updating_mastery(monkeypatch):
     assert rows[0]['correct'] == ''
     assert session.mastery.state['NAV.K'] == before
     session.close()
+
+
+def test_failed_task_preparation_can_retry_without_marking_task_seen(monkeypatch):
+    from engine.session import Session
+
+    session = Session()
+    task = TASKS[0]
+    monkeypatch.setattr('engine.session.next_task', lambda *args: task)
+    attempts = []
+
+    def prepare(*args):
+        attempts.append(True)
+        if len(attempts) == 1:
+            raise RuntimeError('docker unavailable')
+
+    monkeypatch.setattr(session.sandbox, 'prepare', prepare)
+    with pytest.raises(RuntimeError):
+        session.next_task()
+    assert session.task is None
+    assert session.pending_task is task
+    assert task['id'] not in session.seen
+    assert 'задание' in session.next_task()
+    assert session.task is task
+    assert session.pending_task is None
+    assert task['id'] in session.seen
+    session.close()
+
+
+def test_large_output_preserves_command_directory_and_status(monkeypatch, tmp_path):
+    import subprocess
+    import engine.sandbox as sandbox_module
+
+    (tmp_path / 'docs').mkdir()
+    box = Sandbox()
+    monkeypatch.setattr(sandbox_module, 'VIRTUAL_HOME', str(tmp_path))
+    monkeypatch.setattr(box, '_ensure_container', lambda: None)
+    popen = subprocess.Popen
+    monkeypatch.setattr(sandbox_module.subprocess, 'Popen',
+                        lambda args, **kwargs: popen(['bash', '-c', args[-1]], **kwargs))
+    try:
+        result = box.run('head -c 400000 /dev/zero | tr "\\0" x; cd docs; false')
+        assert len(result['stdout']) == sandbox_module.OUTPUT_LIMIT
+        assert 'output truncated' in result['stderr']
+        assert result['exit_code'] == 1
+        assert box.cwd == 'docs'
+        assert box.run('pwd')['stdout'] == str(tmp_path / 'docs')
+    finally:
+        box.close()

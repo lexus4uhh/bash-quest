@@ -2,7 +2,11 @@
 async function post(path, payload) {
   const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Ошибка соединения');
+  if (!response.ok) {
+    const error = new Error(data.error || 'Ошибка соединения');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 if (document.body.dataset.page === 'student') {
@@ -57,6 +61,14 @@ if (document.body.dataset.page === 'student') {
   async function send(action, line = '') {
     return post('/api/student', {nick, token, action, line});
   }
+  function sessionError(error, requestNick, requestToken) {
+    if (error.status !== 403 || nick !== requestNick || token !== requestToken) return false;
+    sessionStorage.removeItem('bashquest:' + nick);
+    nick = ''; token = ''; waiting = false;
+    prompt.textContent = 'ник $';
+    write('\x1b[31mСессия больше недоступна. Возможно, она истекла или сервер перезапущен; прогресс мог быть потерян. Введите ник для входа.\x1b[0m');
+    return true;
+  }
   function render(data) {
     write(data.text);
     waiting = data.next;
@@ -72,14 +84,17 @@ if (document.body.dataset.page === 'student') {
     if (line && nick && !waiting) history.add(line);
     busy = true;
     input.disabled = true;
+    let requestNick = nick, requestToken = token;
     try {
       if (!nick) {
         const candidate = line.trim().toLowerCase();
         const saved = sessionStorage.getItem('bashquest:' + candidate) || '';
         const data = await post('/api/login', {nick: candidate, token: saved});
         nick = candidate; token = data.token;
+        requestNick = nick; requestToken = token;
         sessionStorage.setItem('bashquest:' + nick, token);
         write('Вход: ' + nick);
+        prompt.textContent = 'student@bash:~$';
         render(await send('open'));
       } else {
         if (!waiting) {
@@ -89,7 +104,9 @@ if (document.body.dataset.page === 'student') {
         }
         render(await send('line', line));
       }
-    } catch (error) { write('\x1b[31mОшибка: ' + error.message + '\x1b[0m'); }
+    } catch (error) {
+      if (!requestNick || !sessionError(error, requestNick, requestToken)) write('\x1b[31mОшибка: ' + error.message + '\x1b[0m');
+    }
     finally { busy = false; input.disabled = false; input.focus(); }
   });
   input.addEventListener('keydown', event => {
@@ -116,7 +133,11 @@ if (document.body.dataset.page === 'student') {
   terminal.addEventListener('click', () => {
     if (window.getSelection().isCollapsed && !busy) input.focus();
   });
-  setInterval(async () => { if (nick && !busy) { try { await send('heartbeat'); } catch (_) {} } }, 15000);
+  setInterval(async () => {
+    if (!nick || busy) return;
+    const requestNick = nick, requestToken = token;
+    try { await send('heartbeat'); } catch (error) { sessionError(error, requestNick, requestToken); }
+  }, 15000);
 } else {
   const login = document.querySelector('#teacher-login');
   const dashboard = document.querySelector('#dashboard');
@@ -131,12 +152,37 @@ if (document.body.dataset.page === 'student') {
         for (const value of [row.nick, row.task, row.atom, row.solved, row.attempts, row.hints, row.online ? 'В сети' : 'Нет связи']) {
           const td = document.createElement('td'); td.textContent = value; tr.append(td);
         }
+        const action = document.createElement('td');
+        const button = document.createElement('button');
+        button.textContent = 'Завершить';
+        button.className = 'session-end';
+        button.setAttribute('aria-label', 'Завершить сессию ' + row.nick);
+        button.addEventListener('click', () => manage(row.nick, 'end'));
+        action.append(button); tr.append(action);
         rows.append(tr);
       }
       document.querySelector('#empty').hidden = data.rows.length > 0;
       document.querySelector('#board-error').textContent = '';
     } catch (error) { document.querySelector('#board-error').textContent = error.message; }
   }
+  async function manage(nick, action) {
+    const question = action === 'delete'
+      ? `Удалить все записи журнала для «${nick}» и завершить текущую сессию? Это нельзя отменить.`
+      : `Завершить сессию «${nick}»? Прогресс сессии будет потерян, записи журнала сохранятся.`;
+    if (!window.confirm(question)) return;
+    const message = document.querySelector('#manage-message');
+    try {
+      const result = await post('/api/manage-student', {token, nick, action});
+      message.textContent = action === 'delete'
+        ? `Удалено записей: ${result.deleted_rows}. Сессия ${result.ended ? 'завершена' : 'не найдена'}.`
+        : 'Сессия завершена. Записи журнала сохранены.';
+      await refresh();
+    } catch (error) { message.textContent = 'Ошибка: ' + error.message; }
+  }
+  document.querySelector('#delete-data').addEventListener('submit', async event => {
+    event.preventDefault();
+    await manage(document.querySelector('#delete-nick').value.trim(), 'delete');
+  });
   login.addEventListener('submit', async event => {
     event.preventDefault();
     try {

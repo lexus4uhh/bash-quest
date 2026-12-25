@@ -126,7 +126,8 @@ async def serve_student(room: Room, reader, writer, nick: str, colour: bool) -> 
     room.online.add(nick)
     # a fresh session shows its task, a resumed one repeats the current task
     try:
-        initial = session.task_text() if session.seen else await asyncio.to_thread(session.next_task)
+        initial = (await asyncio.to_thread(session.next_task)
+                   if session.pending_task or not session.seen else session.task_text())
         await send(writer, type="text", text=initial)
 
         while True:

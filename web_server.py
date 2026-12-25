@@ -3,20 +3,27 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import secrets
 import threading
 import time
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from engine.ansi import Palette
+from engine.log import delete_nickname
 from engine.session import Session
 from server import load_settings, valid_nick
 
 WEB = Path(__file__).resolve().parent / "web"
 MAX_BODY = 16384
+logger = logging.getLogger(__name__)
+
+
+class ClassroomHTTPServer(ThreadingHTTPServer):
+    # Allow simultaneous browser connections at the start of a lesson.
+    request_queue_size = 128
 
 
 class WebRoom:
@@ -62,14 +69,21 @@ class WebRoom:
         if not isinstance(line, str) or len(line) > 4096:
             return 400, {"error": "Слишком длинная команда."}
         with entry["lock"]:
+            with self.lock:
+                if self.students.get(nick) is not entry:
+                    return 403, {"error": "Сессия больше недоступна."}
             session = entry["session"]
             try:
                 if action == "heartbeat":
                     return 200, {"ok": True}
                 if action == "open":
-                    text = session.task_text() if session.seen else session.next_task()
+                    if session.pending_task or not session.seen:
+                        text = session.next_task()
+                        entry["next"] = False
+                    else:
+                        text = session.task_text()
                 elif action == "line":
-                    if entry["next"]:
+                    if entry["next"] or session.pending_task:
                         text = session.next_task()
                         entry["next"] = False
                     else:
@@ -82,6 +96,9 @@ class WebRoom:
                 return 200, {"text": text, "prompt": session.prompt(),
                              "next": entry["next"], "finished": session.task is None}
             except Exception:
+                logger.exception("Student session operation failed (action=%s)", action)
+                if session.pending_task:
+                    return 500, {"error": "Не удалось подготовить задание. Повторите ввод или обратитесь к учителю."}
                 return 500, {"error": "Ошибка подготовки или выполнения задания. Обратитесь к учителю."}
 
     def teacher_login(self, password):
@@ -108,6 +125,32 @@ class WebRoom:
                              "hints": session.hints,
                              "online": time.monotonic() - entry["seen"] < 30})
         return 200, {"rows": rows}
+
+    def manage_student(self, token, nick, action):
+        if not isinstance(nick, str) or not valid_nick(nick) or action not in ("end", "delete"):
+            return 400, {"error": "Некорректный ник или действие."}
+        with self.lock:
+            if not isinstance(token, str) or token not in self.teacher_tokens:
+                return 403, {"error": "Требуется вход учителя."}
+            entry = self.students.get(nick)
+
+        # A detached entry is checked again after acquiring its lock; this also
+        # serializes deletion with commands and prevents post-deletion writes.
+        lock = entry["lock"] if entry else threading.Lock()
+        with lock, self.lock:
+            if self.students.get(nick) is not entry:
+                return 409, {"error": "Сессия изменилась. Обновите список и повторите."}
+            if action == "end" and entry is None:
+                return 404, {"error": "Сессия не найдена."}
+            try:
+                if entry is not None:
+                    del self.students[nick]
+                    entry["session"].close()
+                deleted = delete_nickname(nick) if action == "delete" else 0
+            except Exception:
+                logger.exception("Teacher student management operation failed")
+                return 500, {"error": "Не удалось завершить действие. Проверьте журнал сервера."}
+            return 200, {"ended": entry is not None, "deleted_rows": deleted}
 
     def prune(self):
         cutoff = time.monotonic() - self.settings["idle_minutes"] * 60
@@ -182,6 +225,8 @@ def make_handler(room):
                 result = room.teacher_login(payload.get("password"))
             elif path == "/api/board":
                 result = room.board(payload.get("token"))
+            elif path == "/api/manage-student":
+                result = room.manage_student(payload.get("token"), payload.get("nick"), payload.get("action"))
             else:
                 result = (404, {"error": "Не найдено."})
             self.reply(*result)
@@ -194,7 +239,7 @@ def main():
     if not settings.get("teacher_password") or settings["teacher_password"] in {"teacher", "смени-меня"}:
         raise SystemExit("Укажите собственный teacher_password в server.toml.")
     room = WebRoom(settings)
-    server = ThreadingHTTPServer((settings.get("web_host", "127.0.0.1"), settings.get("web_port", 8080)), make_handler(room))
+    server = ClassroomHTTPServer((settings.get("web_host", "127.0.0.1"), settings.get("web_port", 8080)), make_handler(room))
     stop = threading.Event()
     def cleanup():
         while not stop.wait(30):

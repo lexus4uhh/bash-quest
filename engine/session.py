@@ -37,6 +37,7 @@ class Session:
         self.seen: set[str] = set()
         self.sandbox = Sandbox()
         self.task: dict | None = None
+        self.pending_task: dict | None = None
         self.colour = Palette(False)
         self.stdout = ""
         self.answer: int | None = None
@@ -87,7 +88,16 @@ class Session:
         return max(0, self.hints - free)
 
     def next_task(self) -> str:
-        self.task = next_task(TASKS, self.mastery, self.seen)
+        task = self.pending_task or next_task(TASKS, self.mastery, self.seen)
+        # A failed preparation may have partially cleared the previous world.
+        # Keep the new task pending so the same task can be prepared again.
+        self.task = None
+        self.pending_task = task
+        if task is not None:
+            world = resolve_world(task, WORLDS)
+            self.sandbox.prepare(world["tree"], world["cwd"])
+        self.task = task
+        self.pending_task = None
         self.answer = None
         self.hints = 0
         self.answer_shown = False
@@ -99,8 +109,6 @@ class Session:
             return self.paint("green", "доступные задания закончились. Для оценки навыков может потребоваться больше практики.")
 
         self.seen.add(self.task["id"])
-        world = resolve_world(self.task, WORLDS)
-        self.sandbox.prepare(world["tree"], world["cwd"])
         return self.task_text()
 
     def task_text(self) -> str:

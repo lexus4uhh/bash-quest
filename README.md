@@ -35,6 +35,14 @@ Use Up/Down for command history, Ctrl+Left/Right to move by word,
 Ctrl+Backspace/Delete to delete by word, and Ctrl+L to clear the display.
 Browser or operating-system shortcuts may override some key combinations.
 
+In the teacher dashboard, **Завершить** ends one live session and discards its
+in-memory progress while preserving the journal. **Удалить данные** ends the
+current session, if any, and deletes every CSV journal row for the entered
+nickname, including earlier lessons. Since nicknames can be reused, check the
+nickname carefully. Deletion does not remove copies or backups of the CSV.
+Only run one server process against a journal at a time: its write and deletion
+locks do not coordinate with other processes.
+
 The original terminal client and JSON-lines server remain available with
 `python server.py` and `python client.py --host HOST`.
 
@@ -85,7 +93,14 @@ back), `enter` (print, then wait for an empty line to load the next task), `boar
 ```
 python -m pytest -q     # includes Docker integration tests
 python smoke.py         # every task solved by its own hint, plus a negative check
+node tests/test_browser.js  # student session recovery (requires Node.js)
+python load_test.py --students 25  # isolated local HTTP and Docker load test
 ```
+
+The load test starts a temporary local server, uses disposable nicknames and a
+temporary journal, and removes its containers afterward. It reports per-request
+latencies and failures; results depend on the machine and are not a capacity
+guarantee. It exercises simultaneous login, task setup, `pwd`, and the next task.
 
 ## Session
 
@@ -152,8 +167,8 @@ docs/               passport, plan, math notes
   processes and classroom load still need evaluation on the target server;
 - the world is packed into a tar stream on the host and unpacked inside the container,
   so file modes and symlinks survive (a Windows bind mount would drop them);
-- before every task the home directory is wiped and the world is unpacked again; other
-  container state and background processes are not reset between tasks;
+- before every task the previous container is removed and a fresh container is
+  created, so background processes and `/tmp` are cleared along with the home;
 - each command runs as `docker exec`, the working directory is kept in Python because
   `cd` does not survive a new shell;
 - a server holds one container per live nick, so 25 students need about 4 GB of memory;

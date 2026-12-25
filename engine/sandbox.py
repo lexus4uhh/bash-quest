@@ -13,9 +13,8 @@ from pathlib import Path
 from engine.config import EXEC_TIMEOUT, SANDBOX_IMAGE, VIRTUAL_HOME
 from engine.content import materialize
 
-CWD_MARK = "<<<CWD>>>"
-EXIT_MARK = "<<<EXIT>>>"
 OUTPUT_LIMIT = 256 * 1024
+TAIL_LIMIT = 16 * 1024
 
 
 class Sandbox:
@@ -28,10 +27,16 @@ class Sandbox:
         self._started = False
 
     def close(self) -> None:
+        try:
+            self._stop_container()
+        finally:
+            shutil.rmtree(self.seed, ignore_errors=True)
+
+    def _stop_container(self) -> None:
         if self._started:
-            subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
+            proc = subprocess.run(["docker", "rm", "-f", self.name], capture_output=True, timeout=30)
+            self._require_success(proc, "remove sandbox")
             self._started = False
-        shutil.rmtree(self.seed, ignore_errors=True)
 
     def __enter__(self) -> "Sandbox":
         return self
@@ -40,6 +45,8 @@ class Sandbox:
         self.close()
 
     def prepare(self, tree: dict, cwd: str = "") -> None:
+        # A fresh container also clears detached processes and writable /tmp.
+        self._stop_container()
         self._ensure_container()
         for child in self.seed.iterdir():
             if child.is_dir() and not child.is_symlink():
@@ -48,8 +55,7 @@ class Sandbox:
                 child.unlink()
         modes: dict = {}
         materialize(tree, self.seed, modes)
-        # a clean home with the world unpacked, permissions and links preserved
-        self._require_success(self._exec("find /home/student -mindepth 1 -delete", as_root=True), "clear world")
+        # Unpack the world with permissions and links preserved.
         archive = subprocess.run(
             ["docker", "exec", "-i", "-uroot", self.name, "tar", "-xf", "-", "-C", VIRTUAL_HOME],
             input=self._archive(),
@@ -66,29 +72,32 @@ class Sandbox:
 
     def run(self, command: str) -> dict:
         self._ensure_container()
+        marker = f"<<<BASHQUEST-{uuid.uuid4().hex}>>>"
         script = "\n".join(
             [
                 f"cd {self._quote(f'{VIRTUAL_HOME}/{self.cwd}')} || exit 1",
                 command,
                 "__code=$?",
-                f"printf '\\n%s%s\\n%s%s\\n' '{CWD_MARK}' \"$PWD\" '{EXIT_MARK}' \"$__code\"",
+                f"printf '\\n%s%s\\n%s\\n' '{marker}' \"$PWD\" \"$__code\"",
             ]
         )
-        proc = self._exec(script)
+        proc = self._exec(script, capture_tail=True)
         out_text = proc.stdout.decode("utf-8", "replace")
         err_text = proc.stderr.decode("utf-8", "replace")
 
-        out, _, tail = out_text.rpartition(CWD_MARK)
-        rest = tail.split(EXIT_MARK)
-        if len(rest) != 2:
+        tail_text = proc.stdout_tail.decode("utf-8", "replace")
+        _, found, metadata = tail_text.rpartition(marker)
+        parts = metadata.rstrip("\n").rsplit("\n", 1)
+        if not found or len(parts) != 2:
             return {"stdout": out_text, "stderr": err_text, "exit_code": proc.returncode}
 
         try:
-            exit_code = int(rest[1].strip())
+            exit_code = int(parts[1])
         except ValueError:
             return {"stdout": out_text, "stderr": err_text, "exit_code": proc.returncode}
 
-        path = rest[0].strip()
+        path = parts[0]
+        out = out_text.rpartition(marker)[0] if marker in out_text else out_text
         if path != VIRTUAL_HOME and not path.startswith(VIRTUAL_HOME + "/"):
             return {"stdout": out.rstrip("\n"), "stderr": (err_text + "\nВыход за пределы домашней папки не сохраняется.").strip(), "exit_code": 1}
         self.cwd = path.removeprefix(VIRTUAL_HOME).lstrip("/")
@@ -123,18 +132,22 @@ class Sandbox:
         if proc.returncode != 0:
             raise RuntimeError(f"{step}: {proc.stderr.decode('utf-8', 'replace').strip()}")
 
-    def _exec(self, script: str, as_root: bool = False) -> subprocess.CompletedProcess:
+    def _exec(self, script: str, as_root: bool = False, capture_tail: bool = False) -> subprocess.CompletedProcess:
         user = "root" if as_root else "student"
         args = ["docker", "exec", "-u", user, self.name, "timeout", "-k", "1", str(EXEC_TIMEOUT), "bash", "-c", script]
         proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
         buffers = [bytearray(), bytearray()]
         truncated = [False, False]
+        stdout_tail = bytearray()
 
         def drain(stream, index):
             while True:
                 chunk = stream.read1(8192)
                 if not chunk:
                     break
+                if capture_tail and index == 0:
+                    stdout_tail.extend(chunk)
+                    del stdout_tail[:-TAIL_LIMIT]
                 remaining = max(0, OUTPUT_LIMIT - len(buffers[index]))
                 buffers[index].extend(chunk[:remaining])
                 if len(chunk) > remaining:
@@ -157,7 +170,10 @@ class Sandbox:
             err += b"\noutput truncated"
         if code == 124:
             err += f"\ntimeout: {EXEC_TIMEOUT}s".encode()
-        return subprocess.CompletedProcess(args, code, out, err)
+        result = subprocess.CompletedProcess(args, code, out, err)
+        if capture_tail:
+            result.stdout_tail = bytes(stdout_tail)
+        return result
 
     def _ensure_container(self) -> None:
         if self._started:

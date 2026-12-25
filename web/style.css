@@ -251,6 +251,27 @@ kbd {
   color:var(--muted);
   font-size:12px
 }
+.data-form {
+  border-top:1px solid var(--line);
+  margin-top:28px;
+  padding-top:24px
+}
+.data-form p {
+  color:#65756a;
+  font-size:13px;
+  line-height:1.6
+}
+.login-row button.danger,.session-end {
+  background:#963e37;
+  color:white
+}
+.session-end {
+  border:0;
+  border-radius:5px;
+  padding:7px 10px;
+  cursor:pointer
+}
+#manage-message { font-size:13px }
 .table-scroll {
   overflow:auto
 }
