@@ -9,7 +9,7 @@ from engine.content import load_content, resolve_world
 from engine.log import new_session, write_row
 from engine.mastery import Mastery
 from engine.sandbox import Sandbox
-from engine.selector import next_task
+from engine.selector import explain_choice, next_task
 
 ATOMS, WORLDS, TASKS = load_content()
 
@@ -31,7 +31,8 @@ class Session:
     def __init__(self, nick: str = "") -> None:
         self.nick = nick
         self.id = new_session()
-        self.mastery = Mastery(ATOMS)
+        self.mastery = Mastery(ATOMS, TASKS)
+        self.reason = ""
         self.seen: set[str] = set()
         self.sandbox = Sandbox()
         self.task: dict | None = None
@@ -82,6 +83,8 @@ class Session:
 
     def next_task(self) -> str:
         task = self.pending_task or next_task(TASKS, self.mastery, self.seen)
+        if task and self.pending_task is None:
+            self.reason = explain_choice(task, self.task, self.mastery, self.seen, TASKS)
         # A failed preparation may have partially cleared the previous world.
         # Keep the new task pending so the same task can be prepared again.
         self.task = None
@@ -99,6 +102,8 @@ class Session:
         self.passed = False
         self.started = time.time()
         if self.task is None:
+            if all(self.mastery.mastered(atom) for atom in ATOMS):
+                return self.paint("green", "Все навыки освоены. Тренировка завершена!")
             return self.paint("green", "доступные задания закончились. Для оценки навыков может потребоваться больше практики.")
 
         self.seen.add(self.task["id"])
@@ -114,6 +119,8 @@ class Session:
             f"{self.paint('bold', f'задание {len(self.seen)} из {len(TASKS)}')}  "
             f"{self.paint('grey', task['primary_atom'] + ' · ' + atom['title'])}"
         )
+        out.append("")
+        out.append(self.paint("cyan", self.wrap("Почему эта задача? " + self.reason)))
         out.append("")
         if task.get("context"):
             out += [self.wrap(task["context"]), ""]
@@ -218,7 +225,7 @@ class Session:
 
         # Only the first attempt counts towards mastery; log retries as well.
         if self.attempts == 1:
-            self.mastery.update(task["primary_atom"], ok, self.paid_hints())
+            self.mastery.record_first_check(task, ok, self.paid_hints())
         write_row(
             nickname=self.nick,
             session=self.id,
@@ -236,6 +243,19 @@ class Session:
         self.passed = ok
         if ok:
             self.solved += 1
+            atom = task["primary_atom"]
+            if self.attempts > 1:
+                out.append("Ошибка исправлена. Для зачёта навыка нужна первая попытка.")
+            elif self.paid_hints():
+                out.append("Решено с помощью. Для зачёта навыка попробуй без подсказок.")
+            elif self.mastery.mastered(atom):
+                out.append(self.paint("green", f"Решаю самостоятельно · {ATOMS[atom]['title']}"))
+            elif self.mastery.independent[atom] & self.mastery.qualifying[atom]:
+                out.append("Для статуса «Решаю самостоятельно» реши ещё одну задачу по теме")
+                out.append("с первой попытки без подсказок.")
+            else:
+                out.append(self.wrap("Для статуса «Решаю самостоятельно» нужна ещё одна задача по теме "
+                                     "средней сложности или выше с первой попытки без подсказок."))
             if task.get("explanation"):
                 out.append(self.wrap(task["explanation"]))
         return "\n".join(out)

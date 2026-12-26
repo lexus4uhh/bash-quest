@@ -285,3 +285,44 @@ def test_large_output_preserves_command_directory_and_status(monkeypatch, tmp_pa
         assert box.run('pwd')['stdout'] == str(tmp_path / 'docs')
     finally:
         box.close()
+
+
+def test_independent_solutions_require_distinct_tasks_and_medium_difficulty():
+    tasks = [{"id": str(i), "primary_atom": "A", "difficulty": i} for i in range(5)]
+    mastery = Mastery({"A": {}}, tasks)
+    for index in (0, 0, 1):
+        mastery.record_first_check(tasks[index], True, 0)
+    mastery.record_first_check(tasks[3], True, 1)
+    mastery.record_first_check(tasks[4], False, 0)
+    assert not mastery.mastered("A")
+    mastery.record_first_check(tasks[2], True, 0)
+    assert mastery.mastered("A")
+    assert next_task(tasks, mastery, set()) is None
+
+
+def test_perfect_route_can_master_every_skill():
+    from engine.session import ATOMS
+
+    mastery = Mastery(ATOMS, TASKS)
+    seen = set()
+    while task := next_task(TASKS, mastery, seen):
+        seen.add(task["id"])
+        mastery.record_first_check(task, True, 0)
+    assert all(mastery.mastered(atom) for atom in ATOMS)
+
+
+@pytest.mark.parametrize("correct, reason", [(True, "новый навык"), (False, "попроще")])
+def test_session_explains_branch_after_first_check(monkeypatch, correct, reason):
+    from engine.session import Session
+
+    session = Session()
+    monkeypatch.setattr(session.sandbox, "prepare", lambda *args: None)
+    monkeypatch.setattr("engine.session.write_row", lambda **kwargs: None)
+    monkeypatch.setattr("engine.session.check", lambda *args: (correct, "result"))
+    assert "Почему эта задача?" in session.next_task()
+    if session.task["type"] == "mcq":
+        session.submit("1")
+    session.verdict()
+    assert reason in session.next_task()
+    assert reason in session.task_text()
+    session.close()

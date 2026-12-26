@@ -1,16 +1,27 @@
 from __future__ import annotations
 
 import math
+from statistics import median
 
 THRESHOLD = 0.75
-MAX_SE = 0.10
+
 HINT_WEIGHTS = {0: 1.0, 1: 0.6, 2: 0.25, 3: 0.0}
 
 
 class Mastery:
     """Beta posterior per skill atom."""
 
-    def __init__(self, atoms) -> None:
+    def __init__(self, atoms, tasks=()) -> None:
+        self.independent = {name: set() for name in atoms}
+        self.qualifying = {name: set() for name in atoms}
+        for name in atoms:
+            levels = [t["difficulty"] for t in tasks if t["primary_atom"] == name]
+            if levels:
+                medium = median(levels)
+                self.qualifying[name] = {
+                    t["id"] for t in tasks
+                    if t["primary_atom"] == name and t["difficulty"] >= medium
+                }
         self.state = {name: [1.0, 1.0] for name in atoms}
 
     def update(self, atom: str, correct: bool, hints_used: int = 0) -> None:
@@ -24,13 +35,15 @@ class Mastery:
         a, b = self.state[atom]
         return a / (a + b)
 
-    def se(self, atom: str) -> float:
-        a, b = self.state[atom]
-        n = a + b
-        return math.sqrt(a * b / (n * n * (n + 1)))
+    def record_first_check(self, task: dict, correct: bool, hints_used: int) -> None:
+        atom = task["primary_atom"]
+        self.update(atom, correct, hints_used)
+        if correct and not hints_used:
+            self.independent[atom].add(task["id"])
 
     def mastered(self, atom: str) -> bool:
-        return self.mean(atom) >= THRESHOLD and self.se(atom) <= MAX_SE
+        solved = self.independent[atom]
+        return len(solved) >= 2 and bool(solved & self.qualifying[atom])
 
     def level_logit(self, atom: str) -> float:
         m = min(max(self.mean(atom), 1e-6), 1 - 1e-6)
