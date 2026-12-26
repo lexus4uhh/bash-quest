@@ -10,7 +10,6 @@ from engine.log import new_session, write_row
 from engine.mastery import Mastery
 from engine.sandbox import Sandbox
 from engine.selector import next_task
-from engine.validate import validate
 
 ATOMS, WORLDS, TASKS = load_content()
 
@@ -26,8 +25,7 @@ ACTIONS = {
 class Session:
     """One student run: sandbox, task, hints and skill estimates.
 
-    Every public method returns the text to show instead of printing it, so the
-    same session can drive a local terminal, a socket or anything else.
+    Public methods return text for the browser to display.
     """
 
     def __init__(self, nick: str = "") -> None:
@@ -45,8 +43,6 @@ class Session:
         self.answer_shown = False
         self.attempts = 0
         self.started = time.time()
-        self.idle_since: float | None = None
-        self.last_input = ""
         self.solved = 0
         self.passed = False
 
@@ -54,9 +50,6 @@ class Session:
 
     def close(self) -> None:
         self.sandbox.close()
-
-    def content_errors(self) -> list[str]:
-        return validate(ATOMS, WORLDS, TASKS)
 
     # ---------- rendering helpers ----------
 
@@ -161,8 +154,6 @@ class Session:
 
     def submit(self, line: str) -> str:
         """handles one line of student input and returns what to print."""
-        self.last_input = line
-        self.idle_since = None
         self.passed = False
 
         if not line:

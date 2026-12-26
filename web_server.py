@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from engine.ansi import Palette
 from engine.log import delete_nickname
 from engine.session import Session
-from server import load_settings, valid_nick
+from engine.settings import load_settings, valid_nick
 
 WEB = Path(__file__).resolve().parent / "web"
 MAX_BODY = 16384

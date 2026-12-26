@@ -43,50 +43,9 @@ nickname carefully. Deletion does not remove copies or backups of the CSV.
 Only run one server process against a journal at a time: its write and deletion
 locks do not coordinate with other processes.
 
-The original terminal client and JSON-lines server remain available with
-`python server.py` and `python client.py --host HOST`.
-
-## Run alone, without a server
-
-```
-python cli.py
-```
-
-The same session, straight in one terminal. Handy while writing content.
-
-## Original terminal server sessions
-
-- a student picks a nick, 2-16 characters, latin letters, digits, `-` and `_`;
-- the nick is unique for the lifetime of the server process and is the resume key:
-  closing the window and coming back with the same nick returns to the same task, the
-  same skill estimates and the same working directory;
-- a session that stays offline for longer than `idle_minutes` is dropped, its container
-  is removed, and the nick starts from the beginning;
-- at most `max_students` sessions at once, the next student gets a polite refusal;
-- the teacher sees a live table: nick, current task, skill, solved, attempts, hints and
-  the last line typed. Refreshed once a second, `~` marks a student who is offline.
-
-Settings live in `server.toml` next to `server.py`; it is not committed, only
-`server.example.toml` is:
-
-```
-port = 8765
-teacher_password = "смени-меня"
-max_students = 25
-idle_minutes = 15
-```
-
-## Wire protocol
-
-One JSON object per line, both directions. The client only prints what the server sends,
-so colours and layout live in one place.
-
-Client to server: `{"type":"login","nick":"masha","colour":true}`,
-`{"type":"teacher","password":"..."}`, `{"type":"line","text":"cd docs"}`.
-
-Server to client: `text` (print as is), `prompt` (print, then read a line and send it
-back), `enter` (print, then wait for an empty line to load the next task), `board`
-(teacher table), `error`, `bye`.
+Students choose nicknames of 2–16 lowercase Latin letters, digits, `-` or `_`.
+The session limit, idle timeout and web address are configured in the local
+`server.toml`; see `server.example.toml` for the available settings.
 
 ## Check
 
@@ -106,7 +65,7 @@ guarantee. It exercises simultaneous login, task setup, `pwd`, and the next task
 
 ```
 --------------------------------------------------------------------------
-задание 2 из 37  NAV.K · Воспроизвести команды навигации
+задание 2 из 39  NAV.K · Воспроизвести команды навигации
 ...
 --------------------------------------------------------------------------
 student@bash:~$ cd docs
@@ -135,18 +94,16 @@ runs exactly where the previous one ended.
 ```
 web_server.py       browser-facing server, student sessions and teacher dashboard
 web/                browser terminal and teacher dashboard
-server.py           original asyncio terminal server
-client.py           thin tcp client for students and the teacher
-cli.py              the same session in one terminal, no network
 smoke.py            runs the whole content bank end to end
+load_test.py        isolated classroom load test
 engine/
   config.py         paths and constants
+  settings.py       web server settings and nickname rules
   content.py        atoms, worlds, tasks, world patch, materialize
   session.py        one student run, returns text instead of printing it
   sandbox.py        docker container per session, cwd survives between commands
   checker.py        state-based check
-  ansi.py           colour palette and windows vt mode
-  console.py        line reader with history and a plain fallback
+  ansi.py           terminal colour palette
   validate.py       content schema checks
   mastery.py        beta posterior per atom
   selector.py       next task by deficit and information
